@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildManifestJson, SW_CACHE_PREFIX } from './pwa';
+import { buildManifestJson, SW_CACHE_PREFIX } from './pwa.ts';
 
 const PRECACHE_EXTENSIONS = new Set([
   '.html',
@@ -12,6 +12,7 @@ const PRECACHE_EXTENSIONS = new Set([
   '.json',
   '.svg',
   '.png',
+  '.ico',
   '.webp',
   '.woff',
   '.woff2',

@@ -9,12 +9,12 @@ Planejador **local-first** em português brasileiro (`pt-BR`) para organizar opo
 O Opportunity Planbook ajuda a capturar links de oportunidades, validar critérios obrigatórios antes de investir tempo e acompanhar prazos distintos de candidaturas e benefícios diretamente no navegador, sem necessidade de conta, login, backend ou serviços pagos.
 
 ### Dentro do escopo atual
-- **Gerenciamento:** captura rápida de URL com validação em `pt-BR` e detecção de duplicidade por URL normalizada, resumo de prazos críticos, fila semanal explicável e atalhos de teclado contextuais (`C`, `/`, `?`, `Esc`).
-- **Oportunidades e Elegibilidade:** separação em três grupos (`Acadêmico`, `Carreira e renda`, `Benefícios`), filtros combináveis (grupo, elegibilidade, janela de prazo e busca textual), chips removíveis, ordenação determinística e painel lateral de inspeção.
-- **Candidaturas:** visualização alternável entre quadro e lista (sem depender de arrastar), etapas (`Triagem`, `Em preparação`, `Submetida`, `Resultado`), prazo independente e checklist de tarefas com suporte a **Desfazer**.
-- **Calendário e ICS:** agenda agrupada por proximidade (`Críticos`, `Próximos`, `Mais adiante`, `Encerrados`), filtros separando benefícios e candidaturas e exportação em formato iCalendar (`.ics`) compatível com RFC 5545.
-- **Competências e Evidências:** registro de competências comprovadas (com evidência textual e URL HTTP/HTTPS) e lacunas vinculadas a oportunidades.
-- **Configurações, Critérios e Backup:** alternância persistente de tema (`Claro`, `Escuro`, `Sistema`), configuração dos pesos de prioridade explicável (soma obrigatória de `100%`) e backup/restauração JSON versionado (`opportunity-planbook-v1`) sem duplicação.
+- **Gerenciamento:** captura rápida de URL com validação em `pt-BR` e detecção de duplicidade por URL normalizada, resumo de prazos críticos, candidaturas ativas, favoritas, alertas de verificação antiga (`>30d`), barras de progresso, ações recomendadas, fila semanal explicável e atalhos de teclado contextuais (`C`, `/`, `?`, `Esc`).
+- **Oportunidades e Elegibilidade:** separação em três grupos (`Acadêmico`, `Carreira e renda`, `Benefícios`), filtros combináveis (grupo, elegibilidade, janela de prazo, favoritas, 100% remoto, gratuito, ativas/arquivadas, etiqueta e busca sem acentos), ordenação por prioridade/prazo/relevância/título/verificação, favoritos, duplicação, arquivamento, custos, documentos, etiquetas, histórico de alterações, aviso de possíveis duplicidades e **Modelos de benefícios** (sempre iniciando como `Desconhecido`).
+- **Candidaturas:** quadro agrupado em 4 colunas e lista alternável (sem depender de arrastar), **10 etapas** (*Interesse*, *Em preparação*, *Documentação pendente*, *Candidatura enviada*, *Em análise*, *Entrevista*, *Aprovada*, *Reprovada*, *Cancelada*, *Arquivada*, mantendo compatibilidade com registros legados), busca sem acentos, filtro por etapa, documentos necessários, histórico e checklist com suporte a **Desfazer**.
+- **Calendário e ICS:** modos **Proximidade**, **Mensal**, **Semanal** e **Lista** com referência civil `America/Sao_Paulo`, seção de oportunidades **Sem prazo definido**, filtros separando benefícios e candidaturas e exportação `.ics` compatível com RFC 5545.
+- **Competências e Evidências:** registro de competências comprovadas/lacunas com nível de domínio, certificações, meta, data-alvo, progresso (`0–100%`), evidência textual/URL HTTP(S) e vínculos com oportunidades.
+- **Configurações, Critérios e Backup:** alternância persistente de tema (`Claro`, `Escuro`, `Sistema`), pesos de prioridade explicável (soma obrigatória de `100%`), backup/restauração JSON versionado (`opportunity-planbook-v1`) sem duplicação, exportação segura **CSV** (RFC 4180 + proteção contra fórmulas) e botão **Verificar cache agora**.
 
 ### Fora do escopo (sem serviços pagos ou backend)
 - Coleta automática de editais externos, feeds RSS, web scraping ou análise automatizada por IA em servidor.
@@ -44,7 +44,8 @@ O Opportunity Planbook ajuda a capturar links de oportunidades, validar critéri
   - O cache aceita apenas `GET` same-origin de ativos próprios em `PRECACHE_URLS` e fallback de navegação HTML do app (`/index.html`, inclusive rotas com query string); **nunca** armazena rotas `/api` ou `/api/*`, URLs externas, fontes externas, registros privados, exports `.json`/`.ics` ou métodos não-GET.
   - **Atualizações seguras:** novas versões aguardam confirmação explícita do usuário (**"Atualizar agora"**) e não recarregam automaticamente se houver rascunho ou diálogo/formulário aberto (incluindo conferência ao vivo em `[role="dialog"]`).
   - **Indicador honesto de offline:** "Offline pronto" só é exibido quando o SW está controlando a página e confirma via `CHECK_OFFLINE_READY` que `CACHE_NAME` existe e todos os ativos indispensáveis estão válidos no cache (sem criar cache vazio fantasma nem acusar prontidão falsa se faltar recurso).
-  - **Fontes e links externos:** quando sem conexão, a interface usa as fontes locais do sistema em fallback (sem alegar que Google Fonts foram baixadas). Oportunidades, candidaturas, competências, prazos e exportações `.ics`/`.json` operam offline; abrir links externos exige conexão e não há captura automática de páginas externas.
+  - **Fontes e links externos:** a interface utiliza **fontes nativas locais do sistema** (zero requisições externas a Google Fonts/CDNs), garantindo carregamento instantâneo e privacidade offline. Oportunidades, candidaturas, competências, prazos, filtros salvos e exportações `.ics`/`.json`/`.csv`/`.md` operam offline; abrir links externos exige conexão e não há captura automática de páginas externas.
+  - **Concorrência multi-aba:** gravações em oportunidades, candidaturas e competências validam `updatedAt` dentro da transação `readwrite` do IndexedDB (`RecordConflictError`) e avisam outras abas via `BroadcastChannel` + fallback `localStorage`, oferecendo diálogo de conflito (*Recarregar mais recente*, *Salvar como cópia* ou *Substituir pela minha versão*).
   - **Limitação de instalação:** como ainda não há ícones PNG oficiais aprovados, `manifest.webmanifest` mantém `"icons": []`; por isso navegadores podem não exibir o prompt de instalação na tela inicial sem afetar o carregamento offline.
 - **Importante — Cache vs. Dados do site:** limpar apenas o **cache de arquivos** (imagens/scripts) normalmente preserva o IndexedDB; já **excluir dados do site / cookies e armazenamento local** ou utilizar navegação anônima apaga os registros locais. Faça backups `.json` periódicos.
 - **Backup JSON (`opportunity-planbook-v1`):** `schemaVersion: 1`, limites de `2 MiB` (`MAX_BACKUP_BYTES`) e `2.000` itens (`MAX_BACKUP_ITEMS`), sanitização de URLs não-HTTP(S), deduplicação por URL normalizada, resolução de IDs colidentes e limpeza de referências órfãs.
@@ -66,9 +67,21 @@ Verificado em `package.json`:
   ```bash
   npm run lint
   ```
-- Testes automatizados (domínio, armazenamento e PWA com fixtures isoladas):
+- Testes automatizados (domínio, sincronização, filtros salvos, exportação Markdown, armazenamento e PWA):
   ```bash
   npm test
+  ```
+- Verificação completa de produção (`lint` + `build` + validação de artefatos + `REQUIRE_DIST_BUILD=1 npm test`):
+  ```bash
+  npm run verify:production
+  ```
+- Auditoria de acessibilidade e responsividade (9 viewports de `320px` a `1920px`, descoberta portátil de Chromium via `CHROME_BIN` ou sistema):
+  ```bash
+  node scripts/accessibility_audit.mjs
+  ```
+- Suíte E2E reproduzível em navegador real sobre `dist/` (Service Worker offline 18 passos, PDF A4 claro/escuro, multi-aba/conflitos e backup/restauração — requer `npm run build` antes; defina `CHROME_BIN` se Chromium estiver em caminho customizado):
+  ```bash
+  npm run build && npm run test:e2e
   ```
 - Build de produção (`vite build`, emitindo `dist/manifest.webmanifest` e `dist/sw.js`):
   ```bash
@@ -83,43 +96,15 @@ Verificado em `package.json`:
   npm run clean
   ```
 
-## Estrutura do projeto
+## Estrutura principal
 
-```text
-├── index.html                  # Metadados pt-BR, fontes e inicialização anti-flash de tema
-├── metadata.json               # Identidade do applet (Opportunity Planbook)
-├── package.json                # Scripts e dependências
-├── vite.config.ts              # Configuração Vite + Tailwind CSS v4
-├── docs/
-│   └── HANDOFF.md              # Guia técnico de continuidade para o Google Antigravity
-├── src/
-│   ├── App.tsx                 # Estado global, rotas client-side, atalhos e persistência IDB
-│   ├── index.css               # Tokens semânticos claro/escuro, foco, impressão e reduced-motion
-│   ├── types.ts                # Contratos TypeScript de domínio e backup
-│   ├── lib/
-│   │   ├── db.ts               # Camada IndexedDB com transação atômica e tratamento de cota
-│   │   ├── domain.ts           # Regras puras (URL, elegibilidade, prioridade, ICS, backup v1)
-│   │   ├── pwa.ts              # Manifesto nativo, allowlist de cache e verificação do SW
-│   │   ├── pwaBuild.ts         # Gerador de precache por hash e emissão de manifest/sw no build
-│   │   └── seedData.ts         # Exemplos fictícios ancorados relativamente à data atual
-│   ├── components/
-│   │   ├── AppShell.tsx        # Navegação, banner offline, atualização SW confirmada e contexto Voltar
-│   │   ├── BrandMark.tsx       # Nome textual e slot sr-only reservado para futuro SVG oficial
-│   │   ├── ErrorSummary.tsx    # Sumário acessível de erros com salto de foco para o campo
-│   │   ├── OpportunityDrawer.tsx
-│   │   ├── OpportunityFormModal.tsx
-│   │   ├── ShortcutsModal.tsx
-│   │   └── StatusBadge.tsx
-│   └── views/
-│       ├── DashboardView.tsx
-│       ├── OpportunitiesView.tsx
-│       ├── ApplicationsView.tsx
-│       ├── CalendarView.tsx
-│       ├── CompetenciesView.tsx
-│       └── SettingsView.tsx
-└── tests/
-    ├── domain.test.ts          # Testes automatizados de domínio e erros IndexedDB (fixtures isoladas)
-    └── pwa.test.ts             # Testes de manifesto, precache, versões, allowlist e dist/
-```
+- `index.html`, `package.json`, `vite.config.ts` — app estático Vite 8 / React 19 / Tailwind CSS v4 sem dependências de servidor, IA ou fontes externas em runtime.
+- `src/lib/db.ts`, `src/lib/sync.ts` — IndexedDB v1 com transações atômicas multi-store (`bulkPatchOpportunities`, `deleteOpportunityCascade`), detecção otimista de conflito (`RecordConflictError`) e sincronização entre abas.
+- `src/lib/domain.ts`, `src/lib/workflows.ts`, `src/lib/savedFilters.ts`, `src/lib/exports.ts` — regras puras, fluxos guiados, filtros salvos e exportações CSV/Markdown/ICS/JSON.
+- `src/lib/pwa.ts`, `src/lib/pwaBuild.ts` — Service Worker e manifesto nativos gerados com hash SHA-256 por ativo.
+- `scripts/accessibility_audit.mjs` — auditoria automatizada de responsividade (9 resoluções: `320`–`1920px`), contraste WCAG AA, foco/ARIA e zero azul no modo escuro.
+- `scripts/e2e_verify.mjs` — suíte E2E reproduzível e portátil (`npm run test:e2e`, **6/6 blocos aprovados** sobre `dist/`).
+- `tests/domain.test.ts` & `tests/pwa.test.ts` — **65 testes automatizados aprovados** no total (60 domínio/sync/storage + 5 PWA/VM).
+- `docs/DEPLOY.md`, `docs/CONTINUATION.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/KNOWN_ISSUES.md`, `docs/HANDOFF.md` — guia de publicação estática/privacidade e documentação técnica de continuidade.
 
-Consulte [`docs/HANDOFF.md`](./docs/HANDOFF.md) para detalhes arquiteturais, limites de importação, riscos, roteiro de smoke test manual e checklist de continuidade no Google Antigravity.
+Consulte [`docs/DEPLOY.md`](./docs/DEPLOY.md) para preparação de publicação e aviso de privacidade, [`docs/CONTINUATION.md`](./docs/CONTINUATION.md) para o estado do Protocolo V3.2 e [`CHANGELOG.md`](./CHANGELOG.md) para o histórico de alterações.

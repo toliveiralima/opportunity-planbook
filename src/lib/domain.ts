@@ -1,9 +1,15 @@
 import type {
+  ApplicationHistoryEntry,
   ApplicationItem,
+  ApplicationStage,
   BackupPayload,
   CalendarEventItem,
+  ChangeHistoryEntry,
+  Competency,
+  CompetencyLevel,
   CriterionStatus,
   DeadlineFilter,
+  DistributionStageKey,
   EligibilityCriterion,
   EligibilityProfile,
   EligibilitySummary,
@@ -51,11 +57,168 @@ export const DEADLINE_FILTER_LABELS: Record<DeadlineFilter, string> = {
   sem_prazo: 'Sem prazo',
 };
 
+export const STALE_VERIFICATION_DAYS = 30;
+
 export const SORT_LABELS: Record<OpportunitySort, string> = {
   prioridade: 'Prioridade',
   prazo: 'Prazo mais próximo',
+  relevancia: 'Relevância',
   titulo: 'Título (A–Z)',
   verificado: 'Verificação recente',
+};
+
+export const APPLICATION_STAGE_LABELS: Record<ApplicationStage, string> = {
+  triagem: 'Interesse (triagem)',
+  interesse: 'Interesse',
+  preparacao: 'Em preparação',
+  documentacao_pendente: 'Documentação pendente',
+  submetida: 'Candidatura enviada',
+  enviada: 'Candidatura enviada',
+  em_analise: 'Em análise',
+  entrevista: 'Entrevista',
+  resultado: 'Resultado',
+  aprovada: 'Aprovada',
+  reprovada: 'Reprovada',
+  cancelada: 'Cancelada',
+  arquivada: 'Arquivada',
+};
+
+export const APPLICATION_STAGE_OPTIONS: Array<{ key: ApplicationStage; label: string }> = [
+  { key: 'interesse', label: 'Interesse' },
+  { key: 'preparacao', label: 'Em preparação' },
+  { key: 'documentacao_pendente', label: 'Documentação pendente' },
+  { key: 'enviada', label: 'Candidatura enviada' },
+  { key: 'em_analise', label: 'Em análise' },
+  { key: 'entrevista', label: 'Entrevista' },
+  { key: 'aprovada', label: 'Aprovada' },
+  { key: 'reprovada', label: 'Reprovada' },
+  { key: 'cancelada', label: 'Cancelada' },
+  { key: 'arquivada', label: 'Arquivada' },
+];
+
+export const VALID_APPLICATION_STAGES = new Set<ApplicationStage>([
+  'triagem',
+  'interesse',
+  'preparacao',
+  'documentacao_pendente',
+  'submetida',
+  'enviada',
+  'em_analise',
+  'entrevista',
+  'resultado',
+  'aprovada',
+  'reprovada',
+  'cancelada',
+  'arquivada',
+]);
+
+export type BoardColumnKey = 'interesse' | 'preparacao' | 'andamento' | 'desfecho';
+
+export const BOARD_COLUMNS: Array<{ key: BoardColumnKey; label: string; stages: ApplicationStage[] }> = [
+  { key: 'interesse', label: 'Interesse / Triagem', stages: ['triagem', 'interesse'] },
+  { key: 'preparacao', label: 'Preparação e Docs', stages: ['preparacao', 'documentacao_pendente'] },
+  { key: 'andamento', label: 'Enviada / Análise', stages: ['submetida', 'enviada', 'em_analise', 'entrevista'] },
+  { key: 'desfecho', label: 'Desfecho / Arquivo', stages: ['resultado', 'aprovada', 'reprovada', 'cancelada', 'arquivada'] },
+];
+
+export function isApplicationInProgress(stage: ApplicationStage): boolean {
+  return (
+    stage !== 'aprovada' &&
+    stage !== 'reprovada' &&
+    stage !== 'cancelada' &&
+    stage !== 'arquivada' &&
+    stage !== 'resultado'
+  );
+}
+
+export type { DistributionStageKey };
+
+export interface StageDistributionDatum {
+  key: DistributionStageKey;
+  stage: string;
+  confirmado: number;
+  desconhecido: number;
+  incompativel: number;
+  total: number;
+}
+
+const DISTRIBUTION_STAGE_ORDER: Array<{ key: DistributionStageKey; stage: string }> = [
+  { key: 'sem_candidatura', stage: 'Sem candidatura' },
+  { key: 'interesse', stage: 'Interesse' },
+  { key: 'preparacao', stage: 'Em preparação' },
+  { key: 'documentacao_pendente', stage: 'Doc. pendente' },
+  { key: 'enviada', stage: 'Enviada' },
+  { key: 'em_analise', stage: 'Em análise' },
+  { key: 'entrevista', stage: 'Entrevista' },
+  { key: 'desfecho', stage: 'Desfecho / Arq.' },
+];
+
+export const DISTRIBUTION_STAGE_LABELS: Record<DistributionStageKey, string> = {
+  sem_candidatura: 'Sem candidatura',
+  interesse: 'Interesse',
+  preparacao: 'Em preparação',
+  documentacao_pendente: 'Doc. pendente',
+  enviada: 'Enviada',
+  em_analise: 'Em análise',
+  entrevista: 'Entrevista',
+  desfecho: 'Desfecho / Arq.',
+};
+
+export function mapAppStageToBucket(stage: ApplicationStage | undefined): DistributionStageKey {
+  if (!stage) return 'sem_candidatura';
+  if (stage === 'triagem' || stage === 'interesse') return 'interesse';
+  if (stage === 'preparacao') return 'preparacao';
+  if (stage === 'documentacao_pendente') return 'documentacao_pendente';
+  if (stage === 'submetida' || stage === 'enviada') return 'enviada';
+  if (stage === 'em_analise') return 'em_analise';
+  if (stage === 'entrevista') return 'entrevista';
+  return 'desfecho';
+}
+
+/**
+ * Aggregate active (non-archived) opportunities by linked application stage and eligibility status.
+ * Uses a Map lookup for O(N + M) performance and omits empty stage buckets for clean visualization.
+ */
+export function buildOpportunityDistributionByStage(
+  opportunities: Opportunity[],
+  applications: ApplicationItem[],
+): StageDistributionDatum[] {
+  const appByOppId = new Map<string, ApplicationItem>();
+  for (const app of applications) {
+    if (app.opportunityId && !appByOppId.has(app.opportunityId)) {
+      appByOppId.set(app.opportunityId, app);
+    }
+  }
+
+  const buckets = new Map<DistributionStageKey, StageDistributionDatum>();
+  for (const def of DISTRIBUTION_STAGE_ORDER) {
+    buckets.set(def.key, {
+      key: def.key,
+      stage: def.stage,
+      confirmado: 0,
+      desconhecido: 0,
+      incompativel: 0,
+      total: 0,
+    });
+  }
+
+  for (const opp of opportunities) {
+    if (opp.archived) continue;
+    const bucketKey = mapAppStageToBucket(appByOppId.get(opp.id)?.stage);
+    const bucket = buckets.get(bucketKey)!;
+    const status = evaluateEligibility(opp.criteria).status;
+    bucket[status]++;
+    bucket.total++;
+  }
+
+  return DISTRIBUTION_STAGE_ORDER.map((def) => buckets.get(def.key)!).filter((b) => b.total > 0);
+}
+
+export const COMPETENCY_LEVEL_LABELS: Record<CompetencyLevel, string> = {
+  iniciante: 'Iniciante',
+  intermediario: 'Intermediário',
+  avancado: 'Avançado',
+  especialista: 'Especialista',
 };
 
 const TRACKING_PARAMS = new Set([
@@ -81,6 +244,41 @@ export function getTodayIso(now: Date = new Date()): string {
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+/**
+ * Return today's civil date in Brazil (America/Sao_Paulo) formatted as YYYY-MM-DD.
+ */
+export function getTodayBrazilIso(now: Date = new Date()): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Sao_Paulo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(now);
+    const y = parts.find((p) => p.type === 'year')?.value;
+    const m = parts.find((p) => p.type === 'month')?.value;
+    const d = parts.find((p) => p.type === 'day')?.value;
+    if (y && m && d) return `${y}-${m}-${d}`;
+  } catch {
+    // fallback to local date
+  }
+  return getTodayIso(now);
+}
+
+/**
+ * Check whether an opportunity verification date is stale (> maxDays old or invalid).
+ */
+export function isStaleVerification(
+  verifiedAt: string | undefined | null,
+  todayIso: string = getTodayIso(),
+  maxDays: number = STALE_VERIFICATION_DAYS,
+): boolean {
+  if (!verifiedAt || !isValidIsoDate(verifiedAt)) return true;
+  const age = daysUntil(verifiedAt, todayIso);
+  if (age === null) return true;
+  return age < -maxDays;
 }
 
 /**
@@ -204,6 +402,14 @@ export function resolveEffectiveTheme(
   if (preference === 'dark') return 'dark';
   if (preference === 'light') return 'light';
   return systemPrefersDark ? 'dark' : 'light';
+}
+
+/**
+ * Returns the browser chrome `<meta name="theme-color">` matching the effective theme.
+ * Dark mode uses pure true black; light mode uses the neutral light canvas.
+ */
+export function resolveThemeColor(effective: 'light' | 'dark'): string {
+  return effective === 'dark' ? '#000000' : '#F4F7FB';
 }
 
 /**
@@ -393,6 +599,80 @@ export function isDuplicateUrl(
   return { duplicate: false, normalized };
 }
 
+export interface SimilarOpportunityMatch {
+  opportunity: Opportunity;
+  reason: string;
+}
+
+/**
+ * Detect potential duplicate opportunities by title token overlap or matching domain (non-blocking warning).
+ */
+export function findSimilarOpportunities(
+  title: string,
+  rawUrl: string,
+  existing: Opportunity[],
+  excludeId?: string,
+): SimilarOpportunityMatch[] {
+  const titleKey = searchKey(title);
+  const titleTokens = new Set(titleKey.split(' ').filter((w) => w.length >= 4));
+  let hostname = '';
+  try {
+    hostname = new URL(rawUrl.trim()).hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    hostname = '';
+  }
+
+  const matches: SimilarOpportunityMatch[] = [];
+  for (const item of existing) {
+    if (excludeId && item.id === excludeId) continue;
+    const itemTitleKey = searchKey(item.title);
+    const sameTitle = titleKey.length >= 5 && itemTitleKey === titleKey;
+    const itemTokens = itemTitleKey.split(' ').filter((w) => w.length >= 4);
+    const overlap = itemTokens.filter((w) => titleTokens.has(w)).length;
+    const highTokenOverlap = titleTokens.size >= 2 && overlap >= Math.min(3, titleTokens.size) && overlap / Math.max(titleTokens.size, itemTokens.length) >= 0.6;
+
+    let itemHost = '';
+    try {
+      itemHost = new URL(item.url).hostname.toLowerCase().replace(/^www\./, '');
+    } catch {
+      itemHost = '';
+    }
+
+    if (sameTitle) {
+      matches.push({ opportunity: item, reason: 'Título idêntico' });
+    } else if (highTokenOverlap) {
+      matches.push({ opportunity: item, reason: 'Título muito semelhante' });
+    } else if (hostname && itemHost && hostname === itemHost && overlap >= 1) {
+      matches.push({ opportunity: item, reason: `Mesmo domínio (${hostname})` });
+    }
+  }
+  return matches.slice(0, 5);
+}
+
+/**
+ * Append a bounded change-history entry to avoid unbounded IndexedDB growth.
+ */
+export function appendChangeHistory(
+  existing: ChangeHistoryEntry[] | undefined,
+  summary: string,
+  at: string = new Date().toISOString(),
+  maxEntries = 25,
+): ChangeHistoryEntry[] {
+  const next = [{ at, summary: summary.slice(0, 240) }, ...(existing || [])];
+  return next.slice(0, maxEntries);
+}
+
+export function appendApplicationHistory(
+  existing: ApplicationHistoryEntry[] | undefined,
+  stage: ApplicationStage,
+  note?: string,
+  at: string = new Date().toISOString(),
+  maxEntries = 30,
+): ApplicationHistoryEntry[] {
+  const entry: ApplicationHistoryEntry = note ? { at, stage, note: note.slice(0, 240) } : { at, stage };
+  return [entry, ...(existing || [])].slice(0, maxEntries);
+}
+
 /**
  * Evaluate overall eligibility strictly distinguishing unknown from confirmed.
  * Rule: An essential (required) criterion marked "desconhecido" blocks
@@ -569,19 +849,52 @@ export function calculatePriority(
 }
 
 /**
- * Filter opportunities by group, eligibility status, deadline window, search query, and toggles.
+ * Filter opportunities by group, eligibility status, linked stage bucket, deadline window, search query, and toggles.
  */
 export function filterOpportunities(
   opportunities: Opportunity[],
   filters: OpportunityFilters,
   todayIso: string = getTodayIso(),
+  applications?: ApplicationItem[],
 ): Opportunity[] {
   const query = searchKey(filters.query.trim());
   const deadlineFilter = filters.deadline || 'all';
+  const archivedMode = filters.archivedMode || 'ativas';
+  const tagFilter = filters.tag ? searchKey(filters.tag) : '';
+  const stageBucket = filters.stageBucket && filters.stageBucket !== 'all' ? filters.stageBucket : null;
+
+  let appByOppId: Map<string, ApplicationItem> | null = null;
+  if (stageBucket && applications) {
+    appByOppId = new Map<string, ApplicationItem>();
+    for (const app of applications) {
+      if (app.opportunityId && !appByOppId.has(app.opportunityId)) {
+        appByOppId.set(app.opportunityId, app);
+      }
+    }
+  }
 
   return opportunities.filter((opp) => {
+    if (archivedMode === 'ativas' && opp.archived) return false;
+    if (archivedMode === 'arquivadas' && !opp.archived) return false;
+
     if (filters.group !== 'all' && opp.group !== filters.group) {
       return false;
+    }
+
+    if (stageBucket && appByOppId) {
+      const oppBucket = mapAppStageToBucket(appByOppId.get(opp.id)?.stage);
+      if (oppBucket !== stageBucket) {
+        return false;
+      }
+    }
+
+    if (filters.onlyFavorites && !opp.favorite) {
+      return false;
+    }
+
+    if (tagFilter) {
+      const hasTag = (opp.tags || []).some((t) => searchKey(t) === tagFilter);
+      if (!hasTag) return false;
     }
 
     if (filters.eligibility !== 'all') {
@@ -623,9 +936,12 @@ export function filterOpportunities(
         opp.url,
         opp.notes,
         opp.remunerationText,
+        opp.benefitLabel || '',
+        opp.costsText || '',
+        (opp.tags || []).join(' '),
+        (opp.requiredDocs || []).join(' '),
         GROUP_LABELS[opp.group],
-      ]
-        .join(' '));
+      ].join(' '));
       if (!haystack.includes(query)) {
         return false;
       }
@@ -650,6 +966,15 @@ export function sortOpportunities(
   }
   if (sortBy === 'verificado') {
     return copy.sort((a, b) => (b.verifiedAt || '').localeCompare(a.verifiedAt || '') || a.title.localeCompare(b.title, 'pt-BR'));
+  }
+  if (sortBy === 'relevancia') {
+    return copy.sort((a, b) => {
+      if (Boolean(b.favorite) !== Boolean(a.favorite)) return b.favorite ? 1 : -1;
+      const relA = a.valueLevel + a.compatibilityLevel;
+      const relB = b.valueLevel + b.compatibilityLevel;
+      if (relB !== relA) return relB - relA;
+      return a.title.localeCompare(b.title, 'pt-BR');
+    });
   }
   // Valida cada data apenas uma vez por ordenação, inclusive nos desempates.
   const deadlines = new Map<string, string>();
@@ -717,17 +1042,89 @@ export function groupCalendarEventsByProximity(
   return allGroups.filter((g) => g.items.length > 0);
 }
 
+export interface CalendarMonthCell {
+  date: string; // YYYY-MM-DD
+  day: number;
+  inCurrentMonth: boolean;
+  isToday: boolean;
+}
+
+/**
+ * Build a 6-row (42-cell) Sunday-first monthly grid for a given year/month (month: 0..11).
+ */
+export function buildMonthlyCalendarGrid(
+  year: number,
+  monthIndex: number,
+  todayIso: string = getTodayIso(),
+): CalendarMonthCell[] {
+  const firstUtc = new Date(Date.UTC(year, monthIndex, 1));
+  const startDow = firstUtc.getUTCDay(); // 0 = Sunday
+  const firstCellDate = new Date(Date.UTC(year, monthIndex, 1 - startDow));
+  const cells: CalendarMonthCell[] = [];
+
+  for (let i = 0; i < 42; i++) {
+    const dt = new Date(firstCellDate.getTime() + i * 86_400_000);
+    const y = dt.getUTCFullYear();
+    const m = dt.getUTCMonth();
+    const d = dt.getUTCDate();
+    const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    cells.push({
+      date: iso,
+      day: d,
+      inCurrentMonth: y === year && m === monthIndex,
+      isToday: iso === todayIso,
+    });
+  }
+  return cells;
+}
+
+/**
+ * Build 7 consecutive Sunday-first dates containing anchorIso.
+ */
+export function buildWeeklyCalendarDays(
+  anchorIso: string,
+  todayIso: string = getTodayIso(),
+): CalendarMonthCell[] {
+  const safeAnchor = isValidIsoDate(anchorIso) ? anchorIso : todayIso;
+  const [y, m, d] = safeAnchor.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  const dow = dt.getUTCDay();
+  const sunday = new Date(dt.getTime() - dow * 86_400_000);
+  const days: CalendarMonthCell[] = [];
+  for (let i = 0; i < 7; i++) {
+    const cur = new Date(sunday.getTime() + i * 86_400_000);
+    const cy = cur.getUTCFullYear();
+    const cm = cur.getUTCMonth();
+    const cd = cur.getUTCDate();
+    const iso = `${cy}-${String(cm + 1).padStart(2, '0')}-${String(cd).padStart(2, '0')}`;
+    days.push({
+      date: iso,
+      day: cd,
+      inCurrentMonth: cm === m - 1,
+      isToday: iso === todayIso,
+    });
+  }
+  return days;
+}
+
 /**
  * Build combined calendar events separating benefit expirations and application deadlines.
+ * Uses a Map lookup for O(N + M) performance.
  */
 export function buildCalendarEvents(
   opportunities: Opportunity[],
   applications: ApplicationItem[],
+  competencies: Competency[] = [],
 ): CalendarEventItem[] {
   const events: CalendarEventItem[] = [];
   const seenKeys = new Set<string>();
+  const oppById = new Map<string, Opportunity>();
+  for (const opp of opportunities) {
+    oppById.set(opp.id, opp);
+  }
 
   for (const opp of opportunities) {
+    if (opp.archived) continue;
     const elig = evaluateEligibility(opp.criteria);
 
     if (opp.benefitDeadline && isValidIsoDate(opp.benefitDeadline)) {
@@ -775,8 +1172,9 @@ export function buildCalendarEvents(
 
   // Include independent application deadlines that differ from the linked opportunity
   for (const app of applications) {
+    if (app.stage === 'arquivada' || app.stage === 'cancelada') continue;
     if (!isValidIsoDate(app.deadline)) continue;
-    const linked = opportunities.find((o) => o.id === app.opportunityId);
+    const linked = app.opportunityId ? oppById.get(app.opportunityId) : undefined;
     if (linked && linked.deadline === app.deadline) continue;
     const key = `app:${app.id}:${app.deadline}`;
     if (!seenKeys.has(key)) {
@@ -784,12 +1182,36 @@ export function buildCalendarEvents(
       events.push({
         id: key,
         opportunityId: app.opportunityId,
-        title: `${app.title} (Etapa: ${app.stage})`,
+        title: `${app.title} (Etapa: ${APPLICATION_STAGE_LABELS[app.stage] || app.stage})`,
         date: app.deadline,
         kind: 'candidatura',
         statusLabel: 'Prazo independente da candidatura',
         description: app.nextStep || `Fonte: ${app.sourceLabel}`,
         tone: 'neutral',
+      });
+    }
+  }
+
+  // Include competency development plan target dates
+  for (const comp of competencies) {
+    if (!isValidIsoDate(comp.targetDate)) continue;
+    const targetDate = comp.targetDate as string;
+    const key = `comp:${comp.id}:${targetDate}`;
+    if (!seenKeys.has(key)) {
+      seenKeys.add(key);
+      const prog = comp.planProgress ?? (comp.status === 'comprovada' ? 100 : 0);
+      const levelLabel = COMPETENCY_LEVEL_LABELS[comp.level || 'intermediario'];
+      const linkedOppId = comp.linkedOpportunityIds.find((id) => oppById.has(id));
+      events.push({
+        id: key,
+        opportunityId: linkedOppId,
+        competencyId: comp.id,
+        title: `Meta: ${comp.name}`,
+        date: targetDate,
+        kind: 'competencia',
+        statusLabel: comp.status === 'comprovada' ? 'Meta comprovada' : 'Meta de competência',
+        description: `${comp.goal ? `${comp.goal} · ` : ''}Nível: ${levelLabel} · Progresso: ${prog}%`,
+        tone: comp.status === 'comprovada' ? 'success' : 'neutral',
       });
     }
   }
@@ -843,7 +1265,14 @@ export function generateIcsContent(
     const dtStart = ev.date.replace(/-/g, '');
     const dtEnd = addDaysIso(ev.date, 1).replace(/-/g, '');
     const uidSafe = ev.id.replace(/[^a-zA-Z0-9_-]/g, '-');
-    const category = ev.kind === 'beneficio' ? 'BENEFICIO' : ev.kind === 'tarefa' ? 'TAREFA' : 'CANDIDATURA';
+    const category =
+      ev.kind === 'beneficio'
+        ? 'BENEFICIO'
+        : ev.kind === 'tarefa'
+          ? 'TAREFA'
+          : ev.kind === 'competencia'
+            ? 'COMPETENCIA'
+            : 'CANDIDATURA';
 
     lines.push('BEGIN:VEVENT');
     lines.push(`UID:${uidSafe}@opportunity-planbook.local`);
@@ -1040,6 +1469,23 @@ export function validateAndMergeBackup(
       oppIdRemap.set(rawId, resolvedId);
     }
 
+    const tags = Array.isArray(o.tags)
+      ? Array.from(new Set(o.tags.map((t) => cleanText(t, '', 40)).filter(Boolean))).slice(0, 20)
+      : undefined;
+    const requiredDocs = Array.isArray(o.requiredDocs)
+      ? Array.from(new Set(o.requiredDocs.map((d) => cleanText(d, '', 200)).filter(Boolean))).slice(0, 30)
+      : undefined;
+    const changeHistory: ChangeHistoryEntry[] | undefined = Array.isArray(o.changeHistory)
+      ? o.changeHistory
+          .filter((h): h is Record<string, unknown> => Boolean(h) && typeof h === 'object' && !Array.isArray(h))
+          .map((h) => ({
+            at: typeof h.at === 'string' ? cleanText(h.at, nowIso, 60) : nowIso,
+            summary: cleanText(h.summary, '', 240),
+          }))
+          .filter((h) => Boolean(h.summary))
+          .slice(0, 25)
+      : undefined;
+
     const opp: Opportunity = {
       id: resolvedId,
       title,
@@ -1058,6 +1504,11 @@ export function validateAndMergeBackup(
         o.remunerationStatus === 'confirmada' || o.remunerationStatus === 'estimada' || o.remunerationStatus === 'desconhecida'
           ? o.remunerationStatus
           : 'desconhecida',
+      costsText: cleanText(o.costsText, '', 400) || undefined,
+      requiredDocs: requiredDocs && requiredDocs.length > 0 ? requiredDocs : undefined,
+      tags: tags && tags.length > 0 ? tags : undefined,
+      favorite: o.favorite === true ? true : undefined,
+      archived: o.archived === true ? true : undefined,
       effort: o.effort === 'baixo' || o.effort === 'medio' || o.effort === 'alto' ? o.effort : 'medio',
       valueLevel:
         o.valueLevel === 1 || o.valueLevel === 2 || o.valueLevel === 3 || o.valueLevel === 4 || o.valueLevel === 5
@@ -1074,6 +1525,7 @@ export function validateAndMergeBackup(
       notes: cleanText(o.notes, '', 4000),
       isExample: Boolean(o.isExample),
       criteria,
+      changeHistory: changeHistory && changeHistory.length > 0 ? changeHistory : undefined,
       createdAt: typeof o.createdAt === 'string' ? o.createdAt : nowIso,
       updatedAt: nowIso,
     };
@@ -1138,18 +1590,36 @@ export function validateAndMergeBackup(
             })
         : [];
 
+      const appRequiredDocs = Array.isArray(a.requiredDocs)
+        ? Array.from(new Set(a.requiredDocs.map((d) => cleanText(d, '', 200)).filter(Boolean))).slice(0, 30)
+        : undefined;
+      const appHistory: ApplicationHistoryEntry[] | undefined = Array.isArray(a.history)
+        ? a.history
+            .filter((h): h is Record<string, unknown> => Boolean(h) && typeof h === 'object' && !Array.isArray(h))
+            .map((h) => ({
+              at: typeof h.at === 'string' ? cleanText(h.at, nowIso, 60) : nowIso,
+              stage: VALID_APPLICATION_STAGES.has(h.stage as ApplicationStage)
+                ? (h.stage as ApplicationStage)
+                : 'triagem',
+              note: cleanText(h.note, '', 240) || undefined,
+            }))
+            .slice(0, 30)
+        : undefined;
+      const stage: ApplicationStage = VALID_APPLICATION_STAGES.has(a.stage as ApplicationStage)
+        ? (a.stage as ApplicationStage)
+        : 'triagem';
+
       nextApps.push({
         id: resolvedAppId,
         opportunityId: resolvedOppId,
         title,
         sourceLabel: cleanText(a.sourceLabel, 'Importado', 200) || 'Importado',
         deadline: isValidIsoDate(String(a.deadline || '')) ? String(a.deadline) : '',
-        stage:
-          a.stage === 'triagem' || a.stage === 'preparacao' || a.stage === 'submetida' || a.stage === 'resultado'
-            ? a.stage
-            : 'triagem',
+        stage,
         nextStep: cleanText(a.nextStep, '', 500),
         tasks,
+        requiredDocs: appRequiredDocs && appRequiredDocs.length > 0 ? appRequiredDocs : undefined,
+        history: appHistory && appHistory.length > 0 ? appHistory : undefined,
         notes: cleanText(a.notes, '', 2000),
         updatedAt: nowIso,
       });
@@ -1201,12 +1671,29 @@ export function validateAndMergeBackup(
         }
       }
 
+      const validLevel: CompetencyLevel | undefined =
+        c.level === 'iniciante' ||
+        c.level === 'intermediario' ||
+        c.level === 'avancado' ||
+        c.level === 'especialista'
+          ? c.level
+          : undefined;
+      const validProgress =
+        typeof c.planProgress === 'number' && Number.isFinite(c.planProgress)
+          ? Math.max(0, Math.min(100, Math.round(c.planProgress)))
+          : undefined;
+
       nextComps.push({
         id: resolvedCompId,
         name,
         status: c.status === 'comprovada' || c.status === 'lacuna' ? c.status : 'lacuna',
+        level: validLevel,
         evidence: cleanText(c.evidence, '', 1000),
         evidenceUrl: safeEvidenceUrl,
+        certifications: cleanText(c.certifications, '', 500) || undefined,
+        goal: cleanText(c.goal, '', 400) || undefined,
+        targetDate: isValidIsoDate(String(c.targetDate || '')) ? String(c.targetDate) : undefined,
+        planProgress: validProgress,
         verifiedAt: isValidIsoDate(String(c.verifiedAt || '')) ? String(c.verifiedAt) : undefined,
         linkedOpportunityIds: linkedIds,
         notes: cleanText(c.notes, '', 1000) || undefined,
@@ -1265,11 +1752,583 @@ export function validateAndMergeBackup(
 }
 
 // Apenas para busca livre. Preserve a grafia original nos registros e nas exportações.
-function searchKey(value: string): string {
+export function searchKey(value: string): string {
   return value.toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[\u2010-\u2014\u2212]/g, '-')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+export interface BackupReminderState {
+  show: boolean;
+  daysSince: number | null;
+  neverBackedUp: boolean;
+}
+
+export const BACKUP_REMINDER_DAYS = 7;
+
+/**
+ * Evaluate whether a gentle backup reminder banner should appear on the dashboard.
+ */
+export function evaluateBackupReminder(
+  lastBackupAtIso: string | null,
+  snoozeUntilIso: string | null,
+  recordCount: number,
+  now: Date = new Date(),
+  thresholdDays: number = BACKUP_REMINDER_DAYS,
+): BackupReminderState {
+  if (recordCount <= 0) {
+    return { show: false, daysSince: null, neverBackedUp: false };
+  }
+
+  if (snoozeUntilIso) {
+    const snoozeTime = Date.parse(snoozeUntilIso);
+    if (Number.isFinite(snoozeTime) && snoozeTime > now.getTime()) {
+      return { show: false, daysSince: null, neverBackedUp: !lastBackupAtIso };
+    }
+  }
+
+  if (!lastBackupAtIso) {
+    return { show: true, daysSince: null, neverBackedUp: true };
+  }
+
+  const lastTime = Date.parse(lastBackupAtIso);
+  if (!Number.isFinite(lastTime)) {
+    return { show: true, daysSince: null, neverBackedUp: true };
+  }
+
+  const daysSince = Math.max(0, Math.floor((now.getTime() - lastTime) / 86_400_000));
+  return {
+    show: daysSince >= thresholdDays,
+    daysSince,
+    neverBackedUp: false,
+  };
+}
+
+const APPLICATION_STAGE_FLOW: Partial<Record<ApplicationStage, ApplicationStage>> = {
+  triagem: 'preparacao',
+  interesse: 'preparacao',
+  preparacao: 'documentacao_pendente',
+  documentacao_pendente: 'enviada',
+  submetida: 'em_analise',
+  enviada: 'em_analise',
+  em_analise: 'entrevista',
+  entrevista: 'aprovada',
+};
+
+/**
+ * Return the natural next workflow stage for quick progression buttons, or null for terminal stages.
+ */
+export function getNextApplicationStage(stage: ApplicationStage): ApplicationStage | null {
+  return APPLICATION_STAGE_FLOW[stage] ?? null;
+}
+
+/**
+ * Default target stage when dragging an application card into a board column.
+ */
+export function getDefaultStageForBoardColumn(columnKey: BoardColumnKey): ApplicationStage {
+  switch (columnKey) {
+    case 'interesse':
+      return 'interesse';
+    case 'preparacao':
+      return 'preparacao';
+    case 'andamento':
+      return 'enviada';
+    case 'desfecho':
+      return 'aprovada';
+  }
+}
+
+/**
+ * Return required eligibility criteria that are still pending ('desconhecido') or blocking ('incompativel').
+ */
+export function getPendingRequiredCriteria(criteria: EligibilityCriterion[]): EligibilityCriterion[] {
+  return criteria.filter((c) => c.required && c.status !== 'confirmado');
+}
+
+/**
+ * Build a clean plain-text summary of an opportunity and its official URL for clipboard sharing.
+ */
+export function formatOpportunitySummaryText(
+  opp: Opportunity,
+  profile: EligibilityProfile,
+  todayIso: string = getTodayBrazilIso(),
+): string {
+  const elig = evaluateEligibility(opp.criteria);
+  const priority = calculatePriority(opp, profile, todayIso);
+  const lines = [
+    opp.title,
+    `Grupo: ${GROUP_LABELS[opp.group]}`,
+    `Elegibilidade: ${ELIGIBILITY_LABELS[elig.status]} (${elig.confirmedRequiredCount}/${elig.totalRequiredCount} obrigatórios confirmados)`,
+    `Prioridade: ${priority.blocked ? `Bloqueado (${priority.score}/100)` : `${priority.score}/100`}`,
+    `Prazo: ${formatDateBr(opp.deadline)}`,
+  ];
+  if (opp.benefitDeadline) {
+    lines.push(`Prazo do benefício: ${formatDateBr(opp.benefitDeadline)}`);
+  }
+  lines.push(`Remuneração: ${opp.remunerationText || 'Não informada'}`);
+  lines.push(`Formato: ${opp.isRemote === true ? 'Remoto' : opp.isRemote === false ? 'Presencial/Híbrido' : 'Desconhecido'}`);
+  if (opp.url) {
+    lines.push(`Fonte oficial: ${opp.url}`);
+  }
+  return lines.join('\n');
+}
+
+export interface BackupDiffPreview {
+  merged: PlanbookData;
+  report: NonNullable<RestoreResult['report']>;
+  addedOpportunityTitles: string[];
+  addedApplicationTitles: string[];
+  addedCompetencyNames: string[];
+  skippedOpportunityUrls: string[];
+  profileChanged: boolean;
+  profileChanges: string[];
+  totalAdded: number;
+  totalSkipped: number;
+}
+
+export interface BackupDiffResult {
+  ok: boolean;
+  error?: string;
+  preview?: BackupDiffPreview;
+}
+
+/**
+ * Parse and validate a backup JSON string and compute a non-destructive preview of changes
+ * before committing them to IndexedDB.
+ */
+export function buildBackupDiffPreview(
+  jsonText: string,
+  currentData: PlanbookData,
+): BackupDiffResult {
+  const res = validateAndMergeBackup(jsonText, currentData);
+  if (!res.ok || !res.merged || !res.report) {
+    return { ok: false, error: res.error || 'Backup inválido.' };
+  }
+
+  const existingOppCount = currentData.opportunities.length;
+  const existingAppCount = currentData.applications.length;
+  const existingCompCount = currentData.competencies.length;
+
+  const addedOpportunityTitles = res.merged.opportunities
+    .slice(existingOppCount)
+    .map((o) => o.title);
+  const addedApplicationTitles = res.merged.applications
+    .slice(existingAppCount)
+    .map((a) => a.title);
+  const addedCompetencyNames = res.merged.competencies
+    .slice(existingCompCount)
+    .map((c) => c.name);
+
+  // Identify normalized URLs from incoming payload that collided with existing items
+  const skippedOpportunityUrls: string[] = [];
+  try {
+    const parsed = JSON.parse(jsonText) as Record<string, unknown>;
+    const payloadData = (
+      parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data)
+        ? parsed.data
+        : parsed
+    ) as Record<string, unknown>;
+    if (Array.isArray(payloadData.opportunities)) {
+      const existingNorms = new Set(
+        currentData.opportunities.map((o) => o.normalizedUrl || normalizeUrl(o.url)).filter(Boolean),
+      );
+      const seenIncoming = new Set<string>();
+      for (const item of payloadData.opportunities) {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+        const rec = item as Record<string, unknown>;
+        const rawUrl = typeof rec.url === 'string' ? rec.url : '';
+        const norm = normalizeUrl(rawUrl);
+        if (!norm) continue;
+        if (existingNorms.has(norm) || seenIncoming.has(norm)) {
+          skippedOpportunityUrls.push(norm);
+        } else {
+          seenIncoming.add(norm);
+        }
+      }
+    }
+  } catch {
+    // validateAndMergeBackup already succeeded, so ignore unexpected errors
+  }
+
+  const profileChanges: string[] = [];
+  const cp = currentData.profile;
+  const np = res.merged.profile;
+  if (cp.requireRemote !== np.requireRemote) {
+    profileChanges.push(`Exigir remoto: ${cp.requireRemote ? 'Sim' : 'Não'} → ${np.requireRemote ? 'Sim' : 'Não'}`);
+  }
+  if (cp.preferFree !== np.preferFree) {
+    profileChanges.push(`Priorizar gratuitos: ${cp.preferFree ? 'Sim' : 'Não'} → ${np.preferFree ? 'Sim' : 'Não'}`);
+  }
+  if (cp.preferPaid !== np.preferPaid) {
+    profileChanges.push(`Remuneração desejável: ${cp.preferPaid ? 'Sim' : 'Não'} → ${np.preferPaid ? 'Sim' : 'Não'}`);
+  }
+  if (cp.theme !== np.theme) {
+    profileChanges.push(`Tema: ${cp.theme} → ${np.theme}`);
+  }
+  if (JSON.stringify(cp.weights) !== JSON.stringify(np.weights)) {
+    profileChanges.push('Pesos de prioridade serão atualizados');
+  }
+
+  const r = res.report;
+  return {
+    ok: true,
+    preview: {
+      merged: res.merged,
+      report: r,
+      addedOpportunityTitles,
+      addedApplicationTitles,
+      addedCompetencyNames,
+      skippedOpportunityUrls: skippedOpportunityUrls.slice(0, 10),
+      profileChanged: profileChanges.length > 0,
+      profileChanges,
+      totalAdded: r.opportunitiesAdded + r.applicationsAdded + r.competenciesAdded,
+      totalSkipped:
+        r.opportunitiesSkippedDuplicates +
+        r.applicationsSkippedDuplicates +
+        r.competenciesSkippedDuplicates,
+    },
+  };
+}
+
+/**
+ * Generate a structured pt-BR weekly digest in Markdown for clipboard export and personal review.
+ */
+export function buildWeeklySummaryMarkdown(
+  data: PlanbookData,
+  todayIso: string = getTodayBrazilIso(),
+): string {
+  const activeOpps = data.opportunities.filter((o) => !o.archived);
+  const ranked = activeOpps
+    .map((opp) => ({
+      opp,
+      eligibility: evaluateEligibility(opp.criteria),
+      priority: calculatePriority(opp, data.profile, todayIso),
+    }))
+    .sort((a, b) => {
+      if (a.priority.blocked !== b.priority.blocked) return a.priority.blocked ? 1 : -1;
+      return b.priority.score - a.priority.score;
+    });
+
+  const upcoming7d = activeOpps.filter((o) => {
+    const d = daysUntil(o.deadline, todayIso);
+    const bd = o.benefitDeadline ? daysUntil(o.benefitDeadline, todayIso) : null;
+    return (d !== null && d >= 0 && d <= 7) || (bd !== null && bd >= 0 && bd <= 7);
+  }).length;
+
+  const unknownElig = ranked.filter((r) => r.eligibility.status === 'desconhecido').length;
+  const activeApps = data.applications.filter((a) => isApplicationInProgress(a.stage));
+  const pendingTasksCount = activeApps.reduce(
+    (sum, a) => sum + a.tasks.filter((t) => !t.done).length,
+    0,
+  );
+  const evidencedComps = data.competencies.filter((c) => c.status === 'comprovada').length;
+  const gapComps = data.competencies.filter((c) => c.status === 'lacuna');
+
+  const lines: string[] = [
+    '# Resumo semanal — Opportunity Planbook',
+    '',
+    `Data de referência: ${formatDateBr(todayIso)} (America/Sao_Paulo)`,
+    '',
+    '## Panorama',
+    `- Oportunidades ativas: ${activeOpps.length}`,
+    `- Prazos nos próximos 7 dias: ${upcoming7d}`,
+    `- Elegibilidade pendente: ${unknownElig}`,
+    `- Candidaturas em andamento: ${activeApps.length} (${pendingTasksCount} ${pendingTasksCount === 1 ? 'tarefa pendente' : 'tarefas pendentes'})`,
+    `- Competências comprovadas: ${evidencedComps}/${data.competencies.length} (${gapComps.length} ${gapComps.length === 1 ? 'lacuna aberta' : 'lacunas abertas'})`,
+    '',
+    '## Prazos próximos (até 14 dias)',
+  ];
+
+  const allEvents = buildCalendarEvents(data.opportunities, data.applications, data.competencies);
+  const soonEvents = allEvents.filter((ev) => {
+    const d = daysUntil(ev.date, todayIso);
+    return d !== null && d >= 0 && d <= 14;
+  });
+  if (soonEvents.length === 0) {
+    lines.push('_Nenhum prazo registrado para os próximos 14 dias._');
+  } else {
+    for (const ev of soonEvents) {
+      const days = daysUntil(ev.date, todayIso);
+      const when = days === 0 ? 'hoje' : `em ${days} ${days === 1 ? 'dia' : 'dias'}`;
+      lines.push(`- **${formatDateBr(ev.date)}** (${when}) — ${ev.title} _[${ev.statusLabel}]_`);
+    }
+  }
+
+  lines.push('', '## Fila prioritária (Top 5)');
+  if (ranked.length === 0) {
+    lines.push('_Nenhuma oportunidade ativa cadastrada._');
+  } else {
+    for (const item of ranked.slice(0, 5)) {
+      const { opp, eligibility, priority } = item;
+      const scoreLabel = priority.blocked
+        ? `Bloqueado · ${priority.score}/100`
+        : `${priority.score}/100`;
+      const parts = [
+        `**${opp.title}**`,
+        `Elegibilidade: ${ELIGIBILITY_LABELS[eligibility.status]}`,
+        `Score: ${scoreLabel}`,
+        `Prazo: ${formatDateBr(opp.deadline)}`,
+      ];
+      if (opp.remunerationText) {
+        parts.push(`Remuneração: ${opp.remunerationText}`);
+      }
+      lines.push(`- ${parts.join(' | ')}`);
+      if (opp.url) {
+        lines.push(`  - Fonte: ${opp.url}`);
+      }
+    }
+  }
+
+  lines.push('', '## Candidaturas em andamento');
+  if (activeApps.length === 0) {
+    lines.push('_Nenhuma candidatura em andamento._');
+  } else {
+    for (const app of activeApps) {
+      const pending = app.tasks.filter((t) => !t.done).length;
+      const stageLabel = APPLICATION_STAGE_LABELS[app.stage] || app.stage;
+      const deadlineNote = isValidIsoDate(app.deadline) ? ` | Prazo: ${formatDateBr(app.deadline)}` : '';
+      lines.push(`- **${app.title}** — ${stageLabel}${deadlineNote} (${pending} pend.)`);
+      if (app.nextStep) {
+        lines.push(`  - Próximo passo: ${app.nextStep}`);
+      }
+    }
+  }
+
+  lines.push('', '## Lacunas de competências');
+  if (gapComps.length === 0) {
+    lines.push('_Nenhuma lacuna aberta._');
+  } else {
+    for (const comp of gapComps) {
+      const prog = comp.planProgress ?? 0;
+      const levelLabel = COMPETENCY_LEVEL_LABELS[comp.level || 'intermediario'];
+      const metaParts = [`Nível: ${levelLabel}`, `Progresso: ${prog}%`];
+      if (isValidIsoDate(comp.targetDate)) {
+        metaParts.push(`Meta: ${formatDateBr(comp.targetDate)}`);
+      }
+      lines.push(`- **${comp.name}** (${metaParts.join(' · ')})${comp.goal ? ` — ${comp.goal}` : ''}`);
+    }
+  }
+
+  return lines.join('\n');
+}
+
+export interface PriorityWeightPreset {
+  id: string;
+  label: string;
+  description: string;
+  weights: PriorityWeights;
+}
+
+export const PRIORITY_WEIGHT_PRESETS: PriorityWeightPreset[] = [
+  {
+    id: 'equilibrado',
+    label: 'Equilibrado',
+    description: 'Balanço padrão entre prazo, aderência, valor e segurança.',
+    weights: { prazo: 30, compatibilidade: 25, valor: 20, esforco: 15, confianca: 10 },
+  },
+  {
+    id: 'prazos',
+    label: 'Foco em prazos',
+    description: 'Prioriza inscrições com encerramento mais próximo.',
+    weights: { prazo: 50, compatibilidade: 20, valor: 10, esforco: 10, confianca: 10 },
+  },
+  {
+    id: 'remuneracao',
+    label: 'Foco em remuneração',
+    description: 'Destaca oportunidades com maior valor e retorno financeiro.',
+    weights: { prazo: 15, compatibilidade: 20, valor: 45, esforco: 10, confianca: 10 },
+  },
+  {
+    id: 'aderencia',
+    label: 'Foco em aderência',
+    description: 'Prioriza compatibilidade com seu perfil e menor esforço.',
+    weights: { prazo: 15, compatibilidade: 45, valor: 15, esforco: 15, confianca: 10 },
+  },
+  {
+    id: 'confianca',
+    label: 'Segurança e evidência',
+    description: 'Eleva o peso de requisitos já confirmados na fonte oficial.',
+    weights: { prazo: 15, compatibilidade: 20, valor: 15, esforco: 15, confianca: 35 },
+  },
+];
+
+export interface DuplicateOpportunityPair {
+  key: string;
+  first: Opportunity;
+  second: Opportunity;
+  reason: string;
+  severity: 'alta' | 'media';
+}
+
+const DUPLICATE_STOP_WORDS = new Set([
+  'exemplo',
+  'programa',
+  'beneficio',
+  'edital',
+  'bolsa',
+  'inscricao',
+  'curso',
+  'taxa',
+  'isencao',
+  'para',
+  'como',
+  'sobre',
+  'mais',
+  'generico',
+]);
+
+/**
+ * Scan opportunities and return unique potential duplicate pairs (same normalized URL,
+ * identical title, high title token overlap, or same hostname with shared meaningful keyword).
+ */
+export function findDuplicateOpportunityPairs(
+  opportunities: Opportunity[],
+  options: { includeArchived?: boolean } = {},
+): DuplicateOpportunityPair[] {
+  const pool = options.includeArchived
+    ? opportunities
+    : opportunities.filter((o) => !o.archived);
+
+  const meta = pool.map((opp) => {
+    const cleanedTitle = opp.title.replace(/^\s*\[exemplo\]\s*/i, '');
+    const titleKey = searchKey(cleanedTitle);
+    const titleTokens = new Set(
+      titleKey
+        .split(' ')
+        .filter((w) => w.length >= 4 && !DUPLICATE_STOP_WORDS.has(w)),
+    );
+    const normUrl = opp.normalizedUrl || normalizeUrl(opp.url) || '';
+    let host = '';
+    try {
+      host = new URL(opp.url.trim()).hostname.toLowerCase().replace(/^www\./, '');
+    } catch {
+      host = '';
+    }
+    return { opp, titleKey, titleTokens, normUrl, host };
+  });
+
+  const pairs: DuplicateOpportunityPair[] = [];
+  for (let i = 0; i < meta.length; i++) {
+    const a = meta[i];
+    for (let j = i + 1; j < meta.length; j++) {
+      const b = meta[j];
+      const sameUrl = Boolean(a.normUrl && b.normUrl && a.normUrl === b.normUrl);
+      const sameTitle = a.titleKey.length >= 5 && a.titleKey === b.titleKey;
+
+      let overlap = 0;
+      if (a.titleTokens.size > 0 && b.titleTokens.size > 0) {
+        for (const tok of a.titleTokens) {
+          if (b.titleTokens.has(tok)) overlap++;
+        }
+      }
+      const maxTokens = Math.max(a.titleTokens.size, b.titleTokens.size);
+      const minTokens = Math.min(a.titleTokens.size, b.titleTokens.size);
+      const highOverlap =
+        minTokens >= 2 && overlap >= Math.min(3, minTokens) && maxTokens > 0 && overlap / maxTokens >= 0.6;
+      const sameHostKeyword = Boolean(a.host && b.host && a.host === b.host && overlap >= 1);
+
+      if (sameUrl) {
+        pairs.push({
+          key: `${a.opp.id}::${b.opp.id}`,
+          first: a.opp,
+          second: b.opp,
+          reason: 'Mesma URL oficial normalizada',
+          severity: 'alta',
+        });
+      } else if (sameTitle) {
+        pairs.push({
+          key: `${a.opp.id}::${b.opp.id}`,
+          first: a.opp,
+          second: b.opp,
+          reason: 'Título idêntico',
+          severity: 'alta',
+        });
+      } else if (highOverlap) {
+        pairs.push({
+          key: `${a.opp.id}::${b.opp.id}`,
+          first: a.opp,
+          second: b.opp,
+          reason: 'Título muito semelhante',
+          severity: 'media',
+        });
+      } else if (sameHostKeyword) {
+        pairs.push({
+          key: `${a.opp.id}::${b.opp.id}`,
+          first: a.opp,
+          second: b.opp,
+          reason: `Mesmo domínio (${a.host})`,
+          severity: 'media',
+        });
+      }
+    }
+  }
+
+  return pairs.sort((p1, p2) => {
+    if (p1.severity !== p2.severity) return p1.severity === 'alta' ? -1 : 1;
+    return p1.first.title.localeCompare(p2.first.title, 'pt-BR');
+  });
+}
+
+/**
+ * Clean a user-typed tag for bulk or single assignment (strips leading #, collapses spaces, max 40 chars).
+ */
+export function normalizeTagInput(raw: string): string {
+  return raw
+    .trim()
+    .replace(/^#+/, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 40);
+}
+
+export type CompetencySortOption = 'nome' | 'meta' | 'progresso_desc' | 'progresso_asc';
+
+export interface CompetencyFilterOptions {
+  status: 'all' | Competency['status'];
+  level: 'all' | CompetencyLevel;
+  query: string;
+  sort: CompetencySortOption;
+}
+
+/**
+ * Filter competencies by status, level, and free-text query, then sort deterministically.
+ */
+export function filterAndSortCompetencies(
+  competencies: Competency[],
+  options: CompetencyFilterOptions,
+): Competency[] {
+  const q = searchKey(options.query.trim());
+
+  const filtered = competencies.filter((c) => {
+    if (options.status !== 'all' && c.status !== options.status) return false;
+    const itemLevel: CompetencyLevel = c.level || 'intermediario';
+    if (options.level !== 'all' && itemLevel !== options.level) return false;
+    if (q) {
+      const hay = searchKey(
+        [c.name, c.evidence, c.certifications || '', c.goal || '', c.notes || ''].join(' '),
+      );
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const progOf = (c: Competency) => c.planProgress ?? (c.status === 'comprovada' ? 100 : 0);
+  const dateKey = (c: Competency) =>
+    c.targetDate && isValidIsoDate(c.targetDate) ? c.targetDate : '9999-99-99';
+
+  return [...filtered].sort((a, b) => {
+    if (options.sort === 'meta') {
+      return dateKey(a).localeCompare(dateKey(b)) || a.name.localeCompare(b.name, 'pt-BR');
+    }
+    if (options.sort === 'progresso_desc') {
+      return progOf(b) - progOf(a) || a.name.localeCompare(b.name, 'pt-BR');
+    }
+    if (options.sort === 'progresso_asc') {
+      return progOf(a) - progOf(b) || a.name.localeCompare(b.name, 'pt-BR');
+    }
+    return a.name.localeCompare(b.name, 'pt-BR');
+  });
 }

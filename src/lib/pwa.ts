@@ -35,8 +35,8 @@ export const APP_MANIFEST_CONFIG: WebAppManifest = {
   start_url: '/',
   scope: '/',
   display: 'standalone',
-  theme_color: '#2563EB',
-  background_color: '#F4F7FB',
+  theme_color: '#000000',
+  background_color: '#000000',
   icons: [],
 };
 
@@ -121,12 +121,35 @@ export async function verifyControllerOfflineCache(
 }> {
   return new Promise((resolve) => {
     const channel = new MessageChannel();
+    let settled = false;
+    const finish = (result: {
+      ready: boolean;
+      version: string;
+      cachedCount: number;
+      expectedCount: number;
+    }) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      channel.port1.onmessage = null;
+      try {
+        channel.port1.close();
+      } catch {
+        // Ignore already-closed port.
+      }
+      try {
+        channel.port2.close();
+      } catch {
+        // Ignore transferred/closed port.
+      }
+      resolve(result);
+    };
+
     const timer = window.setTimeout(() => {
-      resolve({ ready: false, version: '', cachedCount: 0, expectedCount: 0 });
+      finish({ ready: false, version: '', cachedCount: 0, expectedCount: 0 });
     }, timeoutMs);
 
     channel.port1.onmessage = (event) => {
-      window.clearTimeout(timer);
       const data = event.data as
         | {
             type?: string;
@@ -137,22 +160,21 @@ export async function verifyControllerOfflineCache(
           }
         | undefined;
       if (data?.type === 'OFFLINE_READY_STATUS') {
-        resolve({
+        finish({
           ready: Boolean(data.ready),
           version: typeof data.version === 'string' ? data.version : '',
           cachedCount: typeof data.cachedCount === 'number' ? data.cachedCount : 0,
           expectedCount: typeof data.expectedCount === 'number' ? data.expectedCount : 0,
         });
       } else {
-        resolve({ ready: false, version: '', cachedCount: 0, expectedCount: 0 });
+        finish({ ready: false, version: '', cachedCount: 0, expectedCount: 0 });
       }
     };
 
     try {
       controller.postMessage({ type: 'CHECK_OFFLINE_READY' }, [channel.port2]);
     } catch {
-      window.clearTimeout(timer);
-      resolve({ ready: false, version: '', cachedCount: 0, expectedCount: 0 });
+      finish({ ready: false, version: '', cachedCount: 0, expectedCount: 0 });
     }
   });
 }

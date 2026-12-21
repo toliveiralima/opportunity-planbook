@@ -28,7 +28,59 @@ const port = server.address().port;
 const appUrl = `http://127.0.0.1:${port}`;
 console.log(`Auditor HTTP server running at ${appUrl}`);
 
-const chromeBin = '/ms-playwright/chromium_headless_shell-1247/chrome-headless-shell-linux64/chrome-headless-shell';
+function resolveChromeBinary() {
+  const fromEnv = process.env.CHROME_BIN || process.env.CHROMIUM_PATH;
+  if (fromEnv && fs.existsSync(fromEnv)) return fromEnv;
+
+  const whichNames = ['chromium', 'chromium-browser', 'google-chrome', 'google-chrome-stable'];
+  for (const bin of whichNames) {
+    try {
+      const found = cp.execFileSync('which', [bin], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+      if (found && fs.existsSync(found)) return found;
+    } catch {
+      // continue searching
+    }
+  }
+
+  const fixedCandidates = [
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+    '/usr/bin/google-chrome',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  ];
+  for (const candidate of fixedCandidates) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+
+  const searchRoots = [
+    path.join(os.homedir(), '.cache', 'ms-playwright'),
+    '/ms-playwright',
+  ];
+  for (const root of searchRoots) {
+    if (!fs.existsSync(root)) continue;
+    try {
+      const entries = fs.readdirSync(root).sort().reverse();
+      for (const entry of entries) {
+        for (const rel of [
+          path.join(entry, 'chrome-headless-shell-linux64', 'chrome-headless-shell'),
+          path.join(entry, 'chrome-linux64', 'chrome'),
+          path.join(entry, 'chrome-linux', 'chrome'),
+        ]) {
+          const full = path.join(root, rel);
+          if (fs.existsSync(full)) return full;
+        }
+      }
+    } catch {
+      // ignore unreadable cache root
+    }
+  }
+
+  throw new Error(
+    'Chromium/Chrome não encontrado. Defina CHROME_BIN ou instale Chromium/Playwright no ambiente.',
+  );
+}
+
+const chromeBin = resolveChromeBinary();
 const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cdp-a11y-'));
 
 const chrome = cp.spawn(chromeBin, [
@@ -151,12 +203,17 @@ function contrastRatio(rgb1, rgb2) {
   return (brightest + 0.05) / (darkest + 0.05);
 }
 
-console.log('\n--- 1. AUDITORIA DE RESPONSIVIDADE E SCROLL HORIZONTAL (320, 390, 768, 1440px) ---');
+console.log('\n--- 1. AUDITORIA DE RESPONSIVIDADE E SCROLL HORIZONTAL (320, 360, 390, 412, 768, 1024, 1366, 1440, 1920px) ---');
 const viewports = [
   { width: 320, height: 640, name: '320px (Mobile pequeno)' },
+  { width: 360, height: 740, name: '360px (Mobile Android)' },
   { width: 390, height: 844, name: '390px (Mobile padrão)' },
+  { width: 412, height: 915, name: '412px (Mobile grande)' },
   { width: 768, height: 1024, name: '768px (Tablet portrait)' },
+  { width: 1024, height: 768, name: '1024px (Laptop compacto)' },
+  { width: 1366, height: 768, name: '1366px (Laptop padrão)' },
   { width: 1440, height: 900, name: '1440px (Desktop amplo)' },
+  { width: 1920, height: 1080, name: '1920px (Full HD)' },
 ];
 
 for (const vp of viewports) {
@@ -190,7 +247,7 @@ for (const theme of ['light', 'dark']) {
     if ('${theme}' === 'dark') document.documentElement.classList.add('dark');
     else document.documentElement.classList.remove('dark');
   })()`);
-  await new Promise((r) => setTimeout(r, 150));
+  await new Promise((r) => setTimeout(r, 260));
 
   const sampledColors = await pageCdp.eval(`(() => {
     const getStyle = (sel) => {
@@ -209,8 +266,8 @@ for (const theme of ['light', 'dark']) {
     };
   })()`);
 
-  const bgRgb = parseRgb(sampledColors.body?.backgroundColor || (theme === 'dark' ? 'rgb(15, 23, 42)' : 'rgb(244, 247, 251)'));
-  const h1Rgb = parseRgb(sampledColors.headerH1?.color || (theme === 'dark' ? 'rgb(241, 245, 249)' : 'rgb(15, 23, 42)'));
+  const bgRgb = parseRgb(sampledColors.body?.backgroundColor || (theme === 'dark' ? 'rgb(0, 0, 0)' : 'rgb(244, 247, 251)'));
+  const h1Rgb = parseRgb(sampledColors.headerH1?.color || (theme === 'dark' ? 'rgb(250, 250, 250)' : 'rgb(15, 23, 42)'));
   const ratioH1 = contrastRatio(h1Rgb, bgRgb);
   console.log(`Tema ${theme} - H1 / Background: contraste ${ratioH1.toFixed(2)}:1 (exigido WCAG AA: 3:1 texto grande, 4.5:1 texto normal) - ${ratioH1 >= 4.5 ? 'EXCELENTE (>=4.5:1)' : ratioH1 >= 3.0 ? 'APROVADO (>=3:1)' : 'REPROVADO'}`);
 
@@ -219,6 +276,34 @@ for (const theme of ['light', 'dark']) {
     const btnBg = parseRgb(sampledColors.primaryBtn.backgroundColor);
     const ratioBtn = contrastRatio(btnText, btnBg);
     console.log(`Tema ${theme} - Botão Primário Texto / Fundo: contraste ${ratioBtn.toFixed(2)}:1 - ${ratioBtn >= 4.5 ? 'APROVADO' : 'ATENÇÃO'}`);
+  }
+
+  if (theme === 'dark') {
+    const blueHits = await pageCdp.eval(`(() => {
+      const hits = [];
+      const parse = (str) => {
+        const m = str && str.match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)/);
+        return m ? [+m[1], +m[2], +m[3]] : null;
+      };
+      for (const el of document.querySelectorAll('*')) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) continue;
+        const s = window.getComputedStyle(el);
+        for (const prop of ['backgroundColor', 'color', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor']) {
+          const rgb = parse(s[prop]);
+          if (rgb && rgb[2] > rgb[0] + 10 && rgb[2] > rgb[1] + 10 && !/rgba\\([^)]*,\\s*0\\s*\\)/.test(s[prop])) {
+            hits.push({ tag: el.tagName, prop, val: s[prop] });
+            if (hits.length >= 10) return hits;
+          }
+        }
+      }
+      return hits;
+    })()`);
+    if (blueHits.length > 0) {
+      console.error('FALHA: Resíduo azul detectado no modo escuro!', blueHits);
+      process.exit(1);
+    }
+    console.log('OK: Zero resíduos azuis detectados no modo escuro.');
   }
 }
 
@@ -303,17 +388,24 @@ if (!explainTrap.opened || !explainTrap.closedByEsc) {
 }
 console.log('OK: Modal de critérios contém foco e fecha com Escape.');
 
-// Test Shortcuts Modal
+// Test Shortcuts Modal (lazy-loaded chunk — wait cleanly up to 2s)
 const shortcutsTrap = await pageCdp.eval(`(async () => {
-  // Press '?'
+  if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+    document.activeElement.blur();
+  }
   window.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true }));
-  await new Promise((r) => setTimeout(r, 80));
-  const dialog = document.querySelector('[role="dialog"][aria-labelledby="shortcuts-modal-title"]');
+  let dialog = null;
+  const deadline = Date.now() + 2000;
+  while (Date.now() < deadline) {
+    dialog = document.querySelector('[role="dialog"][aria-labelledby="shortcuts-modal-title"]');
+    if (dialog) break;
+    await new Promise((r) => setTimeout(r, 40));
+  }
   if (!dialog) return { error: 'Shortcuts modal did not open on ?' };
 
   const escEvent = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
   document.dispatchEvent(escEvent);
-  await new Promise((r) => setTimeout(r, 80));
+  await new Promise((r) => setTimeout(r, 120));
   const closed = document.querySelector('[role="dialog"][aria-labelledby="shortcuts-modal-title"]') === null;
   return { opened: true, closedByEsc: closed };
 })()`);
@@ -334,14 +426,15 @@ await pageCdp.send('Emulation.setDeviceMetricsOverride', {
   deviceScaleFactor: 1,
   mobile: true,
 });
-await new Promise((r) => setTimeout(r, 100));
+await new Promise((r) => setTimeout(r, 150));
 
 const mobileDrawerTest = await pageCdp.eval(`(async () => {
+  const waitFrames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 40))));
   const menuBtn = document.querySelector('button[aria-label="Abrir menu completo"]');
   if (!menuBtn) return { error: 'Botão de menu móvel não encontrado' };
   menuBtn.focus();
   menuBtn.click();
-  await new Promise((r) => setTimeout(r, 100));
+  await waitFrames();
 
   const drawer = document.querySelector('[role="dialog"][aria-label="Menu de navegação"]');
   if (!drawer) return { error: 'Gaveta móvel não abriu' };
@@ -351,7 +444,7 @@ const mobileDrawerTest = await pageCdp.eval(`(async () => {
 
   // Press Escape
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
-  await new Promise((r) => setTimeout(r, 100));
+  await waitFrames();
 
   const closed = document.querySelector('[role="dialog"][aria-label="Menu de navegação"]') === null;
   const activeReturnedToMenu = document.activeElement === menuBtn;
@@ -377,12 +470,12 @@ for (const r of routes) {
     // Click bottom nav or sidebar button corresponding to route
     const btn = Array.from(document.querySelectorAll('button')).find(b => {
       const text = b.textContent.toLowerCase();
-      if ('${r}' === 'oportunidades') return text.includes('oportunidades');
+      if ('${r}' === 'oportunidades') return text.includes('oportunidades') || text.includes('lista') || text === 'todas';
       if ('${r}' === 'candidaturas') return text.includes('candidaturas');
       if ('${r}' === 'calendario') return text.includes('agenda') || text.includes('calendário');
       if ('${r}' === 'competencias') return text.includes('competências');
       if ('${r}' === 'configuracoes') return text.includes('configurações') || text.includes('perfil');
-      return text.includes('início') || text.includes('gerenciamento');
+      return text.includes('início') || text.includes('gerenciamento') || text.includes('visão geral');
     });
     if (btn) {
       btn.click();

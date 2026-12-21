@@ -17,7 +17,7 @@ import {
   generateServiceWorkerSource,
 } from '../src/lib/pwaBuild';
 
-const asyncTests: Array<{ name: string; fn: () => Promise<void> }> = [];
+const asyncTests: Array<{ name: string; fn: () => Promise<'skipped' | void> }> = [];
 
 function runTest(name: string, fn: () => void) {
   try {
@@ -30,7 +30,7 @@ function runTest(name: string, fn: () => void) {
   }
 }
 
-function runAsyncTest(name: string, fn: () => Promise<void>) {
+function runAsyncTest(name: string, fn: () => Promise<'skipped' | void>) {
   asyncTests.push({ name, fn });
 }
 
@@ -630,8 +630,11 @@ runAsyncTest('VM Execution (Real dist/sw.js): validates emitted manifest.webmani
   const manifestPath = path.join(distDir, 'manifest.webmanifest');
   const swPath = path.join(distDir, 'sw.js');
   if (!fs.existsSync(manifestPath) || !fs.existsSync(swPath)) {
-    console.log('INFO: dist/ ainda não construído neste passo; validado via fixture isolada.');
-    return;
+    if (process.env.REQUIRE_DIST_BUILD === '1') {
+      assert.fail('dist/manifest.webmanifest ou dist/sw.js ausentes em modo REQUIRE_DIST_BUILD=1.');
+    }
+    console.log('SKIPPED (TESTE NÃO EXECUTADO — dist/ ausente; execute npm run build antes): VM Execution (Real dist/sw.js)');
+    return 'skipped';
   }
 
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as typeof APP_MANIFEST_CONFIG;
@@ -656,10 +659,15 @@ runAsyncTest('VM Execution (Real dist/sw.js): validates emitted manifest.webmani
 });
 
 (async () => {
+  let skippedCount = 0;
   for (const t of asyncTests) {
     try {
-      await t.fn();
-      console.log(`PASS: ${t.name}`);
+      const outcome = await t.fn();
+      if (outcome === 'skipped') {
+        skippedCount += 1;
+      } else {
+        console.log(`PASS: ${t.name}`);
+      }
     } catch (err) {
       console.error(`FAIL: ${t.name}`);
       console.error(err);
@@ -667,6 +675,10 @@ runAsyncTest('VM Execution (Real dist/sw.js): validates emitted manifest.webmani
     }
   }
   if (!process.exitCode) {
-    console.log('ALL PWA TESTS PASSED');
+    if (skippedCount > 0) {
+      console.log(`PWA TESTS FINISHED WITH ${skippedCount} SKIPPED (build dist/ to execute all)`);
+    } else {
+      console.log('ALL PWA TESTS PASSED');
+    }
   }
 })();

@@ -14,9 +14,44 @@ const FOCUSABLE_SELECTOR = [
 export function getFocusableElements(container: HTMLElement): HTMLElement[] {
   const candidates = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
   return candidates.filter((el) => {
-    if (el.hasAttribute('disabled') || el.getAttribute('aria-hidden') === 'true') return false;
+    if (
+      el.hasAttribute('disabled') ||
+      el.hasAttribute('inert') ||
+      el.hasAttribute('hidden') ||
+      el.getAttribute('aria-hidden') === 'true'
+    ) {
+      return false;
+    }
+
+    const rawTabIndex = el.getAttribute('tabindex');
+    if (rawTabIndex !== null) {
+      const parsedTab = Number.parseInt(rawTabIndex, 10);
+      if (!Number.isNaN(parsedTab) && parsedTab < 0) return false;
+    } else if (typeof el.tabIndex === 'number' && el.tabIndex < 0) {
+      return false;
+    }
+
+    if (typeof el.closest === 'function') {
+      if (el.closest('[inert], [hidden], [aria-hidden="true"]')) {
+        return false;
+      }
+      const disabledFieldset = el.closest('fieldset[disabled]');
+      if (disabledFieldset) {
+        const firstLegend = disabledFieldset.querySelector?.('legend');
+        if (!firstLegend || !firstLegend.contains?.(el)) {
+          return false;
+        }
+      }
+    }
+
     const style = window.getComputedStyle(el);
-    if (style.display === 'none' || style.visibility === 'hidden') return false;
+    if (
+      style.display === 'none' ||
+      style.visibility === 'hidden' ||
+      style.visibility === 'collapse'
+    ) {
+      return false;
+    }
     return el.getClientRects().length > 0;
   });
 }
@@ -50,9 +85,9 @@ export function useFocusTrap(
 
     const triggerEl = returnFocusRef?.current ?? (document.activeElement as HTMLElement | null);
 
-    let focusTimer: number | null = null;
+    let focusFrame: number | null = null;
     if (autoFocus) {
-      focusTimer = window.setTimeout(() => {
+      focusFrame = window.requestAnimationFrame(() => {
         const container = containerRef.current;
         if (!container) return;
         const explicit = initialFocusRef?.current;
@@ -67,7 +102,7 @@ export function useFocusTrap(
         } else {
           container.focus();
         }
-      }, 0);
+      });
     }
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -110,14 +145,14 @@ export function useFocusTrap(
     document.addEventListener('keydown', handleKeyDown, true);
 
     return () => {
-      if (focusTimer !== null) window.clearTimeout(focusTimer);
+      if (focusFrame !== null) window.cancelAnimationFrame(focusFrame);
       document.removeEventListener('keydown', handleKeyDown, true);
       if (restoreFocusRef.current) {
         const target = returnFocusRef?.current ?? triggerEl;
         if (target && target.isConnected && typeof target.focus === 'function') {
-          window.setTimeout(() => {
+          window.requestAnimationFrame(() => {
             if (target.isConnected) target.focus();
-          }, 0);
+          });
         }
       }
     };

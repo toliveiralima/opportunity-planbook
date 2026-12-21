@@ -8,6 +8,7 @@ interface ShortcutsModalProps {
 }
 
 const SHORTCUTS: Array<{ keys: string; desc: string }> = [
+  { keys: 'Ctrl+K', desc: 'Abrir busca global e paleta de comandos (ou ⌘K no macOS)' },
   { keys: 'C', desc: 'Abrir/focar captura rápida de link (em Gerenciamento)' },
   { keys: '/', desc: 'Focar busca em Oportunidades' },
   { keys: '?', desc: 'Abrir ou fechar este guia de atalhos' },
@@ -27,7 +28,7 @@ export function ShortcutsModal({ open, onClose }: ShortcutsModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-brand-ink/50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/50 dark:bg-black/80 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="shortcuts-modal-title"
@@ -38,7 +39,7 @@ export function ShortcutsModal({ open, onClose }: ShortcutsModalProps) {
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="w-full max-w-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-5 flex flex-col gap-4"
+        className="w-full max-w-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-modal p-5 flex flex-col gap-4"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -73,7 +74,7 @@ export function ShortcutsModal({ open, onClose }: ShortcutsModalProps) {
           ))}
         </dl>
 
-        <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
           Todos os registros ficam salvos localmente no IndexedDB do navegador. Ações reversíveis exibem botão <strong>Desfazer</strong> na notificação.
         </p>
       </div>

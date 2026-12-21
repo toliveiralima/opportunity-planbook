@@ -59,63 +59,71 @@
   --color-light-inverse-on-surface: #F8FAFC;
   --color-light-inverse-primary: #93C5FD;
 
-  /* Dark semantic tokens — calm blue-gray (no pure black), WCAG AA tuned */
-  --color-dark-primary: #60A5FA;
-  --color-dark-primary-hover: #93C5FD;
-  --color-dark-primary-pressed: #3B82F6;
-  --color-dark-on-primary: #0B1528;
-  --color-dark-primary-container: #1B3362;
-  --color-dark-on-primary-container: #DBEAFE;
-  --color-dark-link: #93C5FD;
-  --color-dark-secondary: #B4C5FF;
-  --color-dark-on-secondary: #0F1E42;
-  --color-dark-secondary-container: #223B72;
-  --color-dark-on-secondary-container: #DCE5FF;
-  --color-dark-tertiary: #60A5FA;
-  --color-dark-on-tertiary: #0B1528;
-  --color-dark-tertiary-container: #133A68;
-  --color-dark-on-tertiary-container: #D4E3FF;
-  --color-dark-info: #93C5FD;
-  --color-dark-info-container: #1A3160;
-  --color-dark-on-info-container: #DBEAFE;
-  --color-dark-error: #FCA5A5;
-  --color-dark-on-error: #450A0A;
-  --color-dark-error-container: #4C171B;
+  /* Dark semantic tokens — true black & neutral graphite (zero blue tint), WCAG 2.2 AA tuned */
+  --color-dark-primary: #F5F5F5;
+  --color-dark-primary-hover: #D4D4D4;
+  --color-dark-primary-pressed: #B8B8B8;
+  --color-dark-on-primary: #111111;
+  --color-dark-primary-container: #303030;
+  --color-dark-on-primary-container: #FAFAFA;
+  --color-dark-link: #FAFAFA;
+  --color-dark-secondary: #D4D4D4;
+  --color-dark-on-secondary: #111111;
+  --color-dark-secondary-container: #252525;
+  --color-dark-on-secondary-container: #FAFAFA;
+  --color-dark-tertiary: #FAFAFA;
+  --color-dark-on-tertiary: #111111;
+  --color-dark-tertiary-container: #252525;
+  --color-dark-on-tertiary-container: #FAFAFA;
+  --color-dark-info: #D4D4D4;
+  --color-dark-info-container: #1C1C1C;
+  --color-dark-on-info-container: #FAFAFA;
+  --color-dark-error: #F87171;
+  --color-dark-on-error: #111111;
+  --color-dark-error-container: #2A1212;
   --color-dark-on-error-container: #FEE2E2;
-  --color-dark-warning: #FDBA74;
-  --color-dark-on-warning: #431407;
-  --color-dark-warning-container: #46250B;
-  --color-dark-on-warning-container: #FFEDD5;
-  --color-dark-success: #86EFAC;
-  --color-dark-on-success: #052E16;
-  --color-dark-success-container: #0E3A26;
+  --color-dark-warning: #FBBF24;
+  --color-dark-on-warning: #111111;
+  --color-dark-warning-container: #261C09;
+  --color-dark-on-warning-container: #FEF3C7;
+  --color-dark-success: #4ADE80;
+  --color-dark-on-success: #111111;
+  --color-dark-success-container: #0B2414;
   --color-dark-on-success-container: #DCFCE7;
-  --color-dark-background: #0F172A;
-  --color-dark-on-background: #F1F5F9;
-  --color-dark-surface: #0F172A;
-  --color-dark-surface-dim: #0F172A;
-  --color-dark-surface-bright: #1E2E4A;
-  --color-dark-surface-container-lowest: #131D31;
-  --color-dark-surface-container-low: #172338;
-  --color-dark-surface-container: #1D2B44;
-  --color-dark-surface-container-high: #243552;
-  --color-dark-surface-container-highest: #2E4264;
-  --color-dark-on-surface: #F1F5F9;
-  --color-dark-surface-variant: #1E2E4A;
-  --color-dark-on-surface-variant: #B8C6D9;
-  --color-dark-outline: #7C90AB;
-  --color-dark-outline-variant: #314361;
-  --color-dark-inverse-surface: #E2E8F0;
-  --color-dark-inverse-on-surface: #0F172A;
-  --color-dark-inverse-primary: #2563EB;
+  --color-dark-background: #000000;
+  --color-dark-on-background: #FAFAFA;
+  --color-dark-surface: #000000;
+  --color-dark-surface-dim: #000000;
+  --color-dark-surface-bright: #1C1C1C;
+  --color-dark-sidebar: #080808;
+  --color-dark-header: #0A0A0A;
+  --color-dark-card: #121212;
+  --color-dark-input: #181818;
+  --color-dark-modal: #1C1C1C;
+  --color-dark-hover: #252525;
+  --color-dark-selected: #303030;
+  --color-dark-surface-container-lowest: #121212;
+  --color-dark-surface-container-low: #181818;
+  --color-dark-surface-container: #252525;
+  --color-dark-surface-container-high: #303030;
+  --color-dark-surface-container-highest: #303030;
+  --color-dark-on-surface: #FAFAFA;
+  --color-dark-surface-variant: #181818;
+  --color-dark-on-surface-variant: #B8B8B8;
+  --color-dark-text-muted: #A3A3A3;
+  --color-dark-outline: #737373;
+  --color-dark-outline-variant: #333333;
+  --color-dark-inverse-surface: #FAFAFA;
+  --color-dark-inverse-on-surface: #111111;
+  --color-dark-inverse-primary: #303030;
 
-  /* Fonts */
-  --font-display: "Manrope", system-ui, -apple-system, sans-serif;
-  --font-headline: "Manrope", system-ui, -apple-system, sans-serif;
-  --font-title: "Instrument Sans", system-ui, -apple-system, sans-serif;
-  --font-body: "Instrument Sans", system-ui, -apple-system, sans-serif;
-  --font-label: "Instrument Sans", system-ui, -apple-system, sans-serif;
-  --font-mono: "Fragment Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Fonts — native local/system stacks (zero external CDN requests) */
+  --font-display: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-headline: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-title: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-label: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 
   /* Spacing tokens */
   --spacing-gutter-xs: 4px;
@@ -162,8 +170,19 @@
   }
 
   .dark ::selection {
-    background-color: #1E3A8A;
-    color: #F1F5F9;
+    background-color: #303030;
+    color: #FFFFFF;
+  }
+
+  /* Distinguish links without relying on blue tint in dark mode */
+  .dark a[href] {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-color: #737373;
+  }
+
+  .dark a[href]:hover {
+    text-decoration-color: #FAFAFA;
   }
 
   /* High-visibility keyboard focus */
@@ -173,7 +192,20 @@
   }
 
   .dark *:focus-visible {
-    outline-color: #93C5FD;
+    outline-color: #FFFFFF;
+  }
+
+  /* Ensure form controls use readable neutral borders & surfaces in dark mode */
+  .dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  .dark select,
+  .dark textarea {
+    background-color: var(--color-dark-input);
+    color: var(--color-dark-on-surface);
+  }
+
+  .dark input[type="checkbox"],
+  .dark input[type="radio"] {
+    accent-color: #F5F5F5;
   }
 
   /* Disabled control consistency */
@@ -192,7 +224,7 @@
   }
 
   .dark * {
-    scrollbar-color: #3E5477 transparent;
+    scrollbar-color: #333333 transparent;
   }
 
   *::-webkit-scrollbar {
@@ -210,7 +242,11 @@
   }
 
   .dark *::-webkit-scrollbar-thumb {
-    background-color: #3E5477;
+    background-color: #333333;
+  }
+
+  .dark *::-webkit-scrollbar-thumb:hover {
+    background-color: #737373;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -222,7 +258,12 @@
     }
   }
 
-  /* Clean light print output */
+  /* Clean A4 light print output regardless of active theme */
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
   @media print {
     html,
     html.dark,
@@ -230,6 +271,32 @@
       background: #FFFFFF !important;
       color: #0F172A !important;
       color-scheme: light !important;
+      font-size: 11pt !important;
+      line-height: 1.4 !important;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-shadow: none !important;
+      text-shadow: none !important;
+      background-image: none !important;
+    }
+
+    .dark body,
+    .dark *:not(body) {
+      color: #0F172A !important;
+      border-color: #CBD5E1 !important;
+    }
+
+    html.dark,
+    html.dark body {
+      background-color: #FFFFFF !important;
+      color: #0F172A !important;
+    }
+
+    .dark *:not(body):not(html) {
+      background-color: transparent !important;
     }
 
     aside,
@@ -237,22 +304,67 @@
     button,
     input,
     select,
+    textarea,
+    [role="dialog"],
+    [role="alertdialog"],
+    [role="status"],
     .no-print {
       display: none !important;
     }
 
     main {
       max-width: none !important;
+      width: 100% !important;
       padding: 0 !important;
+      margin: 0 !important;
     }
 
-    table,
-    section,
-    article {
+    header {
+      position: static !important;
+      border-bottom: 1px solid #94A3B8 !important;
+      padding: 0 0 8px 0 !important;
+      margin-bottom: 12px !important;
+      background: #FFFFFF !important;
+    }
+
+    h1,
+    h2,
+    h3 {
+      break-after: avoid;
+      page-break-after: avoid;
+      color: #0F172A !important;
+    }
+
+    table {
+      width: 100% !important;
+      border-collapse: collapse !important;
+      font-size: 9.5pt !important;
+    }
+
+    thead {
+      display: table-header-group;
+    }
+
+    tr,
+    article,
+    .print-keep {
       break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    section,
+    article,
+    tr,
+    th,
+    td {
       border-color: #CBD5E1 !important;
       background: #FFFFFF !important;
       color: #0F172A !important;
+    }
+
+    a[href] {
+      color: #0F172A !important;
+      text-decoration: underline !important;
     }
   }
 }
