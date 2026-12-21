@@ -1,0 +1,158 @@
+export const SW_CACHE_PREFIX = 'op-planbook-' as const;
+export const MANIFEST_PATH = '/manifest.webmanifest' as const;
+export const SW_PATH = '/sw.js' as const;
+
+export interface WebAppManifest {
+  id: string;
+  name: string;
+  short_name: string;
+  description: string;
+  lang: string;
+  start_url: string;
+  scope: string;
+  display: 'standalone';
+  theme_color: string;
+  background_color: string;
+  icons: Array<{
+    src: string;
+    sizes: string;
+    type: string;
+    purpose?: string;
+  }>;
+}
+
+/**
+ * Native Web App Manifest configuration.
+ * `icons` is intentionally kept empty until official approved icon PNGs exist.
+ */
+export const APP_MANIFEST_CONFIG: WebAppManifest = {
+  id: '/',
+  name: 'Opportunity Planbook',
+  short_name: 'Planbook',
+  description:
+    'Organize oportunidades acadêmicas, de carreira e benefícios localmente com critérios de elegibilidade, candidaturas, calendário ICS e backup JSON.',
+  lang: 'pt-BR',
+  start_url: '/',
+  scope: '/',
+  display: 'standalone',
+  theme_color: '#2563EB',
+  background_color: '#F4F7FB',
+  icons: [],
+};
+
+export function buildManifestJson(): string {
+  return JSON.stringify(APP_MANIFEST_CONFIG, null, 2) + '\n';
+}
+
+export type CacheDecision = 'navigation-fallback' | 'precache-asset' | 'bypass';
+
+/**
+ * Strict cache allowlist shared between tests and the generated Service Worker:
+ * - Only GET requests on the same origin
+ * - Never cache /api/* routes, external URLs, Google Fonts, or user data exports
+ * - Only serve precached own assets or same-origin HTML navigation restricted to the app
+ */
+export function classifyCacheRequest(params: {
+  url: string;
+  origin: string;
+  method: string;
+  mode: string;
+  precachePaths: readonly string[];
+}): CacheDecision {
+  if (params.method.toUpperCase() !== 'GET') {
+    return 'bypass';
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(params.url, params.origin);
+  } catch {
+    return 'bypass';
+  }
+
+  if (parsed.origin !== params.origin) {
+    return 'bypass';
+  }
+
+  if (parsed.pathname === '/api' || parsed.pathname.startsWith('/api/')) {
+    return 'bypass';
+  }
+
+  if (params.precachePaths.includes(parsed.pathname)) {
+    return 'precache-asset';
+  }
+
+  if (params.mode === 'navigate') {
+    const lastSegment = parsed.pathname.split('/').pop() || '';
+    const hasExtension = /\.[a-z0-9]+$/i.test(lastSegment);
+    if (!hasExtension || lastSegment.endsWith('.html')) {
+      return 'navigation-fallback';
+    }
+  }
+
+  return 'bypass';
+}
+
+/**
+ * Only delete previous Opportunity Planbook precaches; never touch other caches or IndexedDB.
+ */
+export function shouldDeleteCacheKey(cacheKey: string, activeCacheName: string): boolean {
+  return cacheKey.startsWith(SW_CACHE_PREFIX) && cacheKey !== activeCacheName;
+}
+
+export interface OfflinePwaStatus {
+  mode: 'dev' | 'unsupported' | 'checking' | 'ready' | 'unconfirmed' | 'error';
+  offlineReady: boolean;
+  updateAvailable: boolean;
+  cacheVersion: string;
+  cachedCount: number;
+  expectedCount: number;
+  errorMessage?: string;
+}
+
+export async function verifyControllerOfflineCache(
+  controller: ServiceWorker,
+  timeoutMs = 2500,
+): Promise<{
+  ready: boolean;
+  version: string;
+  cachedCount: number;
+  expectedCount: number;
+}> {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const timer = window.setTimeout(() => {
+      resolve({ ready: false, version: '', cachedCount: 0, expectedCount: 0 });
+    }, timeoutMs);
+
+    channel.port1.onmessage = (event) => {
+      window.clearTimeout(timer);
+      const data = event.data as
+        | {
+            type?: string;
+            ready?: boolean;
+            version?: string;
+            cachedCount?: number;
+            expectedCount?: number;
+          }
+        | undefined;
+      if (data?.type === 'OFFLINE_READY_STATUS') {
+        resolve({
+          ready: Boolean(data.ready),
+          version: typeof data.version === 'string' ? data.version : '',
+          cachedCount: typeof data.cachedCount === 'number' ? data.cachedCount : 0,
+          expectedCount: typeof data.expectedCount === 'number' ? data.expectedCount : 0,
+        });
+      } else {
+        resolve({ ready: false, version: '', cachedCount: 0, expectedCount: 0 });
+      }
+    };
+
+    try {
+      controller.postMessage({ type: 'CHECK_OFFLINE_READY' }, [channel.port2]);
+    } catch {
+      window.clearTimeout(timer);
+      resolve({ ready: false, version: '', cachedCount: 0, expectedCount: 0 });
+    }
+  });
+}

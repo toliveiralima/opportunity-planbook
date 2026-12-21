@@ -1,0 +1,464 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendário e Prazos — Opportunity Planbook</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="77d98d14db2e3d2d===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-royal': '#2563EB',
+        'brand-accent': '#60A5FA',
+        'brand-support': '#1E3A8A',
+        'brand-surface': '#EFF6FF',
+        'brand-ink': '#0F172A',
+        'light-primary': '#2563EB',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#DBEAFE',
+        'light-on-primary-container': '#1E3A8A',
+        'light-secondary': '#1E3A8A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#EFF6FF',
+        'light-on-secondary-container': '#1E3A8A',
+        'light-tertiary': '#0060AC',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#D4E3FF',
+        'light-on-tertiary-container': '#001C39',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-warning': '#9B4500',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFDBCA',
+        'light-on-warning-container': '#331200',
+        'light-success': '#006D30',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#D1FAE5',
+        'light-on-success-container': '#00210A',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#0F172A',
+        'light-surface': '#F8FAFC',
+        'light-surface-dim': '#E2E8F0',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF6FF',
+        'light-surface-container': '#E8EFFC',
+        'light-surface-container-high': '#E2E8F0',
+        'light-surface-container-highest': '#CBD5E1',
+        'light-on-surface': '#0F172A',
+        'light-surface-variant': '#E2E8F0',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#CBD5E1',
+        'light-inverse-surface': '#0F172A',
+        'light-inverse-on-surface': '#F8FAFC',
+        'light-inverse-primary': '#93C5FD',
+        'dark-primary': '#93C5FD',
+        'dark-on-primary': '#002A78',
+        'dark-primary-container': '#1E3A8A',
+        'dark-on-primary-container': '#DBEAFE',
+        'dark-secondary': '#B4C5FF',
+        'dark-on-secondary': '#182D63',
+        'dark-secondary-container': '#264191',
+        'dark-on-secondary-container': '#DCE1FF',
+        'dark-tertiary': '#60A5FA',
+        'dark-on-tertiary': '#001C39',
+        'dark-tertiary-container': '#004883',
+        'dark-on-tertiary-container': '#D4E3FF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-warning': '#FFB68E',
+        'dark-on-warning': '#532200',
+        'dark-warning-container': '#763300',
+        'dark-on-warning-container': '#FFDBCA',
+        'dark-success': '#79DB8D',
+        'dark-on-success': '#003916',
+        'dark-success-container': '#005323',
+        'dark-on-success-container': '#C5FFCA',
+        'dark-background': '#0B0F19',
+        'dark-on-background': '#E2E8F0',
+        'dark-surface': '#0B0F19',
+        'dark-surface-dim': '#0B0F19',
+        'dark-surface-bright': '#1E293B',
+        'dark-surface-container-lowest': '#070A12',
+        'dark-surface-container-low': '#111827',
+        'dark-surface-container': '#161F30',
+        'dark-surface-container-high': '#1E293B',
+        'dark-surface-container-highest': '#283548',
+        'dark-on-surface': '#E2E8F0',
+        'dark-surface-variant': '#1E293B',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#334155',
+        'dark-inverse-surface': '#E2E8F0',
+        'dark-inverse-on-surface': '#0F172A',
+        'dark-inverse-primary': '#2563EB',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Fragment Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fragment+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface font-body antialiased">
+
+  <div class="min-h-screen grid grid-cols-1 lg:grid-cols-[256px_1fr]">
+    <!-- Sidebar Navigation (Shared App Shell) -->
+    <aside class="min-h-screen border-r border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col justify-between p-gutter-md">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm pt-gutter-xs">
+          <div data-brand-slot class="w-[28px] h-[28px] shrink-0 rounded-sm border border-dashed border-light-outline dark:border-dark-outline bg-light-surface-container-low dark:bg-dark-surface-container-low flex items-center justify-center" title="Área reservada para SVG oficial">
+            <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary" data-design-text-token="mono-sm">OP</span>
+          </div>
+          <span class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface tracking-tight text-balance" data-design-text-token="headline-sm">Opportunity Planbook</span>
+        </div>
+
+        <nav aria-label="Navegação principal" class="flex flex-col gap-gutter-xs">
+          <a href="../gerenciamento-desktop/Gerenciamento.html" class="flex items-center justify-between min-h-[44px] px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+              <span data-design-text-token="label-lg">Gerenciamento</span>
+            </span>
+          </a>
+          <a href="../oportunidades-desktop/Oportunidades.html?grupo=academico" class="flex items-center justify-between min-h-[44px] px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">school</span>
+              <span data-design-text-token="label-lg">Acadêmico</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-[20px] h-[20px] px-gutter-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-mono text-mono-sm tabular-nums">
+              <span data-design-text-token="mono-sm">1</span>
+            </span>
+          </a>
+          <a href="../oportunidades-desktop/Oportunidades.html?grupo=carreira" class="flex items-center justify-between min-h-[44px] px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">work</span>
+              <span data-design-text-token="label-lg">Carreira e renda</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-[20px] h-[20px] px-gutter-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-mono text-mono-sm tabular-nums">
+              <span data-design-text-token="mono-sm">2</span>
+            </span>
+          </a>
+          <a href="../oportunidades-desktop/Oportunidades.html?grupo=beneficios" class="flex items-center justify-between min-h-[44px] px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">verified</span>
+              <span data-design-text-token="label-lg">Benefícios</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-[20px] h-[20px] px-gutter-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-mono text-mono-sm tabular-nums">
+              <span data-design-text-token="mono-sm">1</span>
+            </span>
+          </a>
+          <a href="../competencias-desktop/Competencias.html" class="flex items-center justify-between min-h-[44px] px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">psychology</span>
+              <span data-design-text-token="label-lg">Competências</span>
+            </span>
+          </a>
+          <a href="../candidaturas-desktop/Candidaturas.html" class="flex items-center justify-between min-h-[44px] px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">view_kanban</span>
+              <span data-design-text-token="label-lg">Candidaturas</span>
+            </span>
+          </a>
+          <a href="Calendario.html" aria-current="page" class="flex items-center justify-between min-h-[44px] px-gutter-sm py-gutter-xs rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">calendar_month</span>
+              <span data-design-text-token="label-lg">Calendário</span>
+            </span>
+          </a>
+          <a href="../configuracoes-desktop/Configuracoes.html" class="flex items-center justify-between min-h-[44px] px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+              <span data-design-text-token="label-lg">Configurações</span>
+            </span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-md flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Perfil de elegibilidade</span>
+        <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty" data-design-text-token="body-sm">100% remoto · Gratuito · Remuneração desejável</p>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex flex-col min-w-0">
+      <header class="border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest px-gutter-xl py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">Calendário e Exportação ICS</h1>
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Prazos de candidaturas e alertas de expiração de benefícios separados por tipo.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <label class="sr-only" for="state-select">Simular estado</label>
+          <select id="state-select" onchange="setViewState(this.value)" class="min-h-[44px] px-gutter-sm py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+            <option value="normal">Estado: Normal</option>
+            <option value="loading">Estado: Carregando</option>
+            <option value="empty">Estado: Vazio</option>
+            <option value="error">Estado: Erro</option>
+            <option value="offline">Estado: Offline</option>
+          </select>
+
+          <button type="button" onclick="toggleTheme()" aria-label="Alternar modo claro e escuro" class="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-md py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-label text-label-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">contrast</span>
+            <span data-design-text-token="label-md">Tema</span>
+          </button>
+
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" onclick="openIcsModal()" class="inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg whitespace-nowrap hover:opacity-90">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">event_upcoming</span>
+            <span data-design-text-token="label-lg">Gerar prévia ICS</span>
+          </button>
+        </div>
+      </header>
+
+      <div id="offline-banner" hidden role="status" class="bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container px-gutter-xl py-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">cloud_off</span>
+          <span class="font-label text-label-md" data-design-text-token="label-md">Modo offline — calendário interno disponível localmente; sincronização externa desativada.</span>
+        </div>
+        <button type="button" onclick="setViewState(&#39;normal&#39;)" class="min-h-[44px] px-gutter-sm font-label text-label-md underline">Reconectar</button>
+      </div>
+
+      <main class="p-gutter-xl max-w-[1184px] w-full flex flex-col gap-gutter-lg">
+        <!-- Loading -->
+        <section id="state-loading" hidden class="h-[260px] rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container animate-pulse p-gutter-lg"></section>
+
+        <!-- Error -->
+        <section id="state-error" hidden class="rounded-md border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container p-gutter-lg flex items-center justify-between gap-gutter-md">
+          <div>
+            <h2 class="font-headline text-headline-sm" data-design-text-token="headline-sm">Falha ao gerar eventos do calendário</h2>
+            <p class="font-body text-body-sm" data-design-text-token="body-sm">Verifique se há datas inválidas nas oportunidades cadastradas.</p>
+          </div>
+          <button type="button" onclick="setViewState(&#39;normal&#39;)" class="min-h-[44px] px-gutter-md py-gutter-xs rounded bg-light-surface-container-lowest text-light-on-surface font-label text-label-md">Recarregar</button>
+        </section>
+
+        <!-- Empty -->
+        <section id="state-empty" hidden class="rounded-md border border-dashed border-light-outline dark:border-dark-outline bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+          <span class="material-symbols-outlined text-[36px] text-light-primary dark:text-dark-primary" aria-hidden="true">event_busy</span>
+          <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">Nenhum prazo agendado</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Adicione prazos de inscrição ou expiração de benefícios nas oportunidades para visualizá-los aqui.</p>
+          <button type="button" onclick="setViewState(&#39;normal&#39;)" class="min-h-[44px] px-gutter-md py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">Mostrar exemplos</button>
+        </section>
+
+        <!-- Normal State -->
+        <div id="state-normal" class="grid grid-cols-1 xl:grid-cols-[1.5fr_1fr] gap-gutter-lg items-start">
+          <!-- Monthly Agenda Grid -->
+          <section aria-label="Grade de prazos Dezembro 2026 e Janeiro 2027" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <h2 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-sm">Agenda de prazos críticos (Dados de exemplo)</h2>
+              <div class="flex items-center gap-gutter-xs">
+                <button type="button" onclick="filterEvents(&#39;all&#39;)" class="min-h-[44px] px-gutter-sm py-gutter-xs rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-md">Todos (4)</button>
+                <button type="button" onclick="filterEvents(&#39;beneficio&#39;)" class="min-h-[44px] px-gutter-sm py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Benefícios (1)</button>
+                <button type="button" onclick="filterEvents(&#39;candidatura&#39;)" class="min-h-[44px] px-gutter-sm py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Candidaturas (3)</button>
+              </div>
+            </header>
+
+            <div class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+              <article data-kind="beneficio" class="py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-md">
+                  <div class="w-[56px] rounded border border-light-warning dark:border-dark-warning bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container p-gutter-xs text-center">
+                    <span class="block font-mono text-mono-sm tabular-nums">25/12</span>
+                    <span class="block font-label text-label-sm">2026</span>
+                  </div>
+                  <div class="flex flex-col gap-gutter-xs">
+                    <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">[Exemplo] Benefício: Isenção de taxa de inscrição</h3>
+                    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Prazo distinto da candidatura principal · Requer comprovante</p>
+                  </div>
+                </div>
+                <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container font-label text-label-sm">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">notifications_active</span>
+                  <span>Expiração de benefício</span>
+                </span>
+              </article>
+
+              <article data-kind="candidatura" class="py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-md">
+                  <div class="w-[56px] rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-xs text-center">
+                    <span class="block font-mono text-mono-sm tabular-nums">28/12</span>
+                    <span class="block font-label text-label-sm">2026</span>
+                  </div>
+                  <div class="flex flex-col gap-gutter-xs">
+                    <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">[Exemplo] Pós em Design Educacional — Ifes</h3>
+                    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Candidatura registrada · Elegibilidade confirmada</p>
+                  </div>
+                </div>
+                <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container font-label text-label-sm">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+                  <span>Prazo de candidatura</span>
+                </span>
+              </article>
+
+              <article data-kind="candidatura" class="py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-md">
+                  <div class="w-[56px] rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-xs text-center">
+                    <span class="block font-mono text-mono-sm tabular-nums">05/01</span>
+                    <span class="block font-label text-label-sm">2027</span>
+                  </div>
+                  <div class="flex flex-col gap-gutter-xs">
+                    <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">[Exemplo] Mentoria LFX — Genérico A</h3>
+                    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Em acompanhamento · Critério estudantil Desconhecido</p>
+                  </div>
+                </div>
+                <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container font-label text-label-sm">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">help</span>
+                  <span>Revisar antes do prazo</span>
+                </span>
+              </article>
+
+              <article data-kind="candidatura" class="py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-md">
+                  <div class="w-[56px] rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-xs text-center">
+                    <span class="block font-mono text-mono-sm tabular-nums">12/01</span>
+                    <span class="block font-label text-label-sm">2027</span>
+                  </div>
+                  <div class="flex flex-col gap-gutter-xs">
+                    <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">[Exemplo] Mentoria LFX — Genérico B</h3>
+                    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Em triagem · Remuneração desconhecida</p>
+                  </div>
+                </div>
+                <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container font-label text-label-sm">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">help</span>
+                  <span>Triagem pendente</span>
+                </span>
+              </article>
+            </div>
+          </section>
+
+          <!-- ICS Export Preview & Consent Notice -->
+          <aside class="flex flex-col gap-gutter-md">
+            <section aria-label="Exportação ICS" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-sm">
+              <h2 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-sm">Exportação padrão iCalendar (.ics)</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Inspecione e copie o conteúdo VCALENDAR abaixo. A geração automática de arquivo para download exige implementação no Google AI Studio.</p>
+              <pre id="ics-preview" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-sm font-mono text-mono-sm overflow-x-auto text-light-on-surface dark:text-dark-on-surface">BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Opportunity Planbook//MVP//PT-BR
+BEGIN:VEVENT
+SUMMARY:[Exemplo] Isencao de taxa
+DTSTART;VALUE=DATE:20261225
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:[Exemplo] Pos Design Educacional Ifes
+DTSTART;VALUE=DATE:20261228
+END:VEVENT
+END:VCALENDAR</pre>
+              <button type="button" onclick="copyIcs()" class="min-h-[44px] px-gutter-md py-gutter-xs rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md">Copiar conteúdo .ics</button>
+            </section>
+
+            <section aria-label="Fase posterior" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Fase posterior (não habilitado)</span>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Integração bidirecional com Google Calendar mediante consentimento explícito.</p>
+              <button type="button" disabled class="mt-gutter-xs min-h-[44px] px-gutter-md py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant opacity-50 cursor-not-allowed font-label text-label-md">Conectar agenda externa (indisponível no MVP)</button>
+            </section>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast-msg" hidden role="status" class="fixed bottom-gutter-lg right-gutter-lg z-50 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-inverse-surface dark:bg-dark-inverse-surface text-light-inverse-on-surface dark:text-dark-inverse-on-surface px-gutter-md py-gutter-sm font-label text-label-md">
+    <span id="toast-text"></span>
+  </div>
+
+  <script>
+    function toggleTheme() { document.documentElement.classList.toggle('dark'); }
+    function setViewState(state) {
+      document.getElementById('state-normal').hidden = state !== 'normal' && state !== 'offline';
+      document.getElementById('state-loading').hidden = state !== 'loading';
+      document.getElementById('state-empty').hidden = state !== 'empty';
+      document.getElementById('state-error').hidden = state !== 'error';
+      document.getElementById('offline-banner').hidden = state !== 'offline';
+    }
+    function filterEvents(kind) {
+      document.querySelectorAll('#state-normal article[data-kind]').forEach(el => {
+        el.hidden = kind !== 'all' && el.getAttribute('data-kind') !== kind;
+      });
+    }
+    function openIcsModal() {
+      document.getElementById('ics-preview').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast('Prévia .ics atualizada com os 4 eventos de exemplo.');
+    }
+    function copyIcs() {
+      const text = document.getElementById('ics-preview').textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Conteúdo .ics copiado para a área de transferência.')).catch(() => showToast('Selecione e copie o bloco .ics manualmente.'));
+      } else {
+        showToast('Selecione e copie o bloco .ics manualmente.');
+      }
+    }
+    function showToast(msg) {
+      const toast = document.getElementById('toast-msg');
+      document.getElementById('toast-text').textContent = msg;
+      toast.hidden = false;
+      setTimeout(() => { toast.hidden = true; }, 3500);
+    }
+  </script>
+
+
+</body></html>

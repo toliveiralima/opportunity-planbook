@@ -1,0 +1,6 @@
+{
+  "name": "Opportunity Planbook",
+  "description": "Planejador local-first em português para organizar oportunidades acadêmicas, de carreira e benefícios, com elegibilidade por evidência, candidaturas, calendário ICS, competências e backup JSON.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

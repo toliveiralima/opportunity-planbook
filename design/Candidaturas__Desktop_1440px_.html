@@ -1,0 +1,522 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Candidaturas — Opportunity Planbook</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="77d98d14db2e3d2d===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-royal': '#2563EB',
+        'brand-accent': '#60A5FA',
+        'brand-support': '#1E3A8A',
+        'brand-surface': '#EFF6FF',
+        'brand-ink': '#0F172A',
+        'light-primary': '#2563EB',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#DBEAFE',
+        'light-on-primary-container': '#1E3A8A',
+        'light-secondary': '#1E3A8A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#EFF6FF',
+        'light-on-secondary-container': '#1E3A8A',
+        'light-tertiary': '#0060AC',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#D4E3FF',
+        'light-on-tertiary-container': '#001C39',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-warning': '#9B4500',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFDBCA',
+        'light-on-warning-container': '#331200',
+        'light-success': '#006D30',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#D1FAE5',
+        'light-on-success-container': '#00210A',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#0F172A',
+        'light-surface': '#F8FAFC',
+        'light-surface-dim': '#E2E8F0',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF6FF',
+        'light-surface-container': '#E8EFFC',
+        'light-surface-container-high': '#E2E8F0',
+        'light-surface-container-highest': '#CBD5E1',
+        'light-on-surface': '#0F172A',
+        'light-surface-variant': '#E2E8F0',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#CBD5E1',
+        'light-inverse-surface': '#0F172A',
+        'light-inverse-on-surface': '#F8FAFC',
+        'light-inverse-primary': '#93C5FD',
+        'dark-primary': '#93C5FD',
+        'dark-on-primary': '#002A78',
+        'dark-primary-container': '#1E3A8A',
+        'dark-on-primary-container': '#DBEAFE',
+        'dark-secondary': '#B4C5FF',
+        'dark-on-secondary': '#182D63',
+        'dark-secondary-container': '#264191',
+        'dark-on-secondary-container': '#DCE1FF',
+        'dark-tertiary': '#60A5FA',
+        'dark-on-tertiary': '#001C39',
+        'dark-tertiary-container': '#004883',
+        'dark-on-tertiary-container': '#D4E3FF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-warning': '#FFB68E',
+        'dark-on-warning': '#532200',
+        'dark-warning-container': '#763300',
+        'dark-on-warning-container': '#FFDBCA',
+        'dark-success': '#79DB8D',
+        'dark-on-success': '#003916',
+        'dark-success-container': '#005323',
+        'dark-on-success-container': '#C5FFCA',
+        'dark-background': '#0B0F19',
+        'dark-on-background': '#E2E8F0',
+        'dark-surface': '#0B0F19',
+        'dark-surface-dim': '#0B0F19',
+        'dark-surface-bright': '#1E293B',
+        'dark-surface-container-lowest': '#070A12',
+        'dark-surface-container-low': '#111827',
+        'dark-surface-container': '#161F30',
+        'dark-surface-container-high': '#1E293B',
+        'dark-surface-container-highest': '#283548',
+        'dark-on-surface': '#E2E8F0',
+        'dark-surface-variant': '#1E293B',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#334155',
+        'dark-inverse-surface': '#E2E8F0',
+        'dark-inverse-on-surface': '#0F172A',
+        'dark-inverse-primary': '#2563EB',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Fragment Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fragment+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface font-body antialiased">
+
+  <div class="min-h-screen grid grid-cols-1 lg:grid-cols-[256px_1fr]">
+    <!-- Sidebar Navigation (Shared App Shell) -->
+    <aside class="min-h-screen border-r border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col justify-between p-gutter-md">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm pt-gutter-xs">
+          <div data-brand-slot class="w-[28px] h-[28px] shrink-0 rounded-sm border border-dashed border-light-outline dark:border-dark-outline bg-light-surface-container-low dark:bg-dark-surface-container-low flex items-center justify-center" title="Área reservada para SVG oficial">
+            <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary" data-design-text-token="mono-sm">OP</span>
+          </div>
+          <span class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface tracking-tight text-balance" data-design-text-token="headline-sm">Opportunity Planbook</span>
+        </div>
+
+        <nav aria-label="Navegação principal" class="flex flex-col gap-gutter-xs">
+          <a href="../gerenciamento-desktop/Gerenciamento.html" class="flex items-center justify-between min-h-[44px] px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+              <span data-design-text-token="label-lg">Gerenciamento</span>
+            </span>
+          </a>
+          <a href="../oportunidades-desktop/Oportunidades.html?grupo=academico" class="flex items-center justify-between min-h-[44px] px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">school</span>
+              <span data-design-text-token="label-lg">Acadêmico</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-[20px] h-[20px] px-gutter-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-mono text-mono-sm tabular-nums">
+              <span data-design-text-token="mono-sm">1</span>
+            </span>
+          </a>
+          <a href="../oportunidades-desktop/Oportunidades.html?grupo=carreira" class="flex items-center justify-between min-h-[44px] px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">work</span>
+              <span data-design-text-token="label-lg">Carreira e renda</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-[20px] h-[20px] px-gutter-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-mono text-mono-sm tabular-nums">
+              <span data-design-text-token="mono-sm">2</span>
+            </span>
+          </a>
+          <a href="../oportunidades-desktop/Oportunidades.html?grupo=beneficios" class="flex items-center justify-between min-h-[44px] px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">verified</span>
+              <span data-design-text-token="label-lg">Benefícios</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-[20px] h-[20px] px-gutter-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-mono text-mono-sm tabular-nums">
+              <span data-design-text-token="mono-sm">1</span>
+            </span>
+          </a>
+          <a href="../competencias-desktop/Competencias.html" class="flex items-center justify-between min-h-[44px] px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">psychology</span>
+              <span data-design-text-token="label-lg">Competências</span>
+            </span>
+          </a>
+          <a href="Candidaturas.html" aria-current="page" class="flex items-center justify-between min-h-[44px] px-gutter-sm py-gutter-xs rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">view_kanban</span>
+              <span data-design-text-token="label-lg">Candidaturas</span>
+            </span>
+          </a>
+          <a href="../calendario-desktop/Calendario.html" class="flex items-center justify-between min-h-[44px] px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">calendar_month</span>
+              <span data-design-text-token="label-lg">Calendário</span>
+            </span>
+          </a>
+          <a href="../configuracoes-desktop/Configuracoes.html" class="flex items-center justify-between min-h-[44px] px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+              <span data-design-text-token="label-lg">Configurações</span>
+            </span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-md flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Perfil de elegibilidade</span>
+        <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty" data-design-text-token="body-sm">100% remoto · Gratuito · Remuneração desejável</p>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex flex-col min-w-0">
+      <header class="border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest px-gutter-xl py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">Quadro de Candidaturas</h1>
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Acompanhamento de etapas, prazos distintos e checklist de envio. Dados rotulados como exemplo.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <label class="sr-only" for="state-select">Simular estado</label>
+          <select id="state-select" onchange="setViewState(this.value)" class="min-h-[44px] px-gutter-sm py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest font-label text-label-md text-light-on-surface dark:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <option value="normal">Estado: Normal</option>
+            <option value="loading">Estado: Carregando</option>
+            <option value="empty">Estado: Vazio</option>
+            <option value="error">Estado: Erro</option>
+            <option value="offline">Estado: Offline</option>
+          </select>
+
+          <button type="button" onclick="toggleTheme()" aria-label="Alternar modo claro e escuro" class="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-md py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-label text-label-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">contrast</span>
+            <span data-design-text-token="label-md">Tema</span>
+          </button>
+
+          <a href="../oportunidades-desktop/Oportunidades.html" class="inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg whitespace-nowrap hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">list_alt</span>
+            <span data-design-text-token="label-lg">Ver oportunidades</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Offline Banner -->
+      <div id="offline-banner" hidden role="status" class="bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container px-gutter-xl py-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">cloud_off</span>
+          <span class="font-label text-label-md" data-design-text-token="label-md">Modo offline ativo — movimentações de etapas salvas localmente no navegador.</span>
+        </div>
+        <button type="button" onclick="setViewState(&#39;normal&#39;)" class="min-h-[44px] px-gutter-sm font-label text-label-md underline">Reconectar</button>
+      </div>
+
+      <main class="p-gutter-xl max-w-[1184px] w-full flex flex-col gap-gutter-lg">
+        <!-- Loading State -->
+        <section id="state-loading" hidden aria-label="Carregando candidaturas" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+          <div class="h-[220px] rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container animate-pulse p-gutter-lg"></div>
+          <div class="h-[220px] rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container animate-pulse p-gutter-lg"></div>
+          <div class="h-[220px] rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container animate-pulse p-gutter-lg"></div>
+        </section>
+
+        <!-- Error State -->
+        <section id="state-error" hidden aria-label="Erro ao carregar quadro" class="rounded-md border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">error</span>
+            <div>
+              <h2 class="font-headline text-headline-sm" data-design-text-token="headline-sm">Não foi possível ler os dados locais</h2>
+              <p class="font-body text-body-sm" data-design-text-token="body-sm">Verifique o armazenamento do navegador ou recarregue os exemplos padrão.</p>
+            </div>
+          </div>
+          <button type="button" onclick="setViewState(&#39;normal&#39;)" class="min-h-[44px] px-gutter-md py-gutter-xs rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Tentar novamente</button>
+        </section>
+
+        <!-- Empty State -->
+        <section id="state-empty" hidden aria-label="Nenhuma candidatura ativa" class="rounded-md border border-dashed border-light-outline dark:border-dark-outline bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+          <span class="material-symbols-outlined text-[36px] text-light-primary dark:text-dark-primary" aria-hidden="true">view_kanban</span>
+          <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">Nenhuma candidatura em andamento</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-prose" data-design-text-token="body-md">Avalie uma oportunidade na lista e promova para o quadro quando decidir iniciar o envio.</p>
+          <button type="button" onclick="setViewState(&#39;normal&#39;)" class="min-h-[44px] px-gutter-md py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">Restaurar exemplos</button>
+        </section>
+
+        <!-- Normal State: Kanban Pipeline -->
+        <div id="state-normal" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-gutter-md items-start">
+          <!-- Column 1: Triagem -->
+          <section aria-label="Coluna Triagem" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-md flex flex-col gap-gutter-sm">
+            <header class="flex items-center justify-between">
+              <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Triagem</h2>
+              <span id="count-triagem" data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-[20px] h-[20px] px-gutter-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-mono text-mono-sm tabular-nums">1</span>
+            </header>
+            <div id="col-triagem" class="flex flex-col gap-gutter-sm min-h-[120px]"></div>
+          </section>
+
+          <!-- Column 2: Em preparação -->
+          <section aria-label="Coluna Em preparação" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-md flex flex-col gap-gutter-sm">
+            <header class="flex items-center justify-between">
+              <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Em preparação</h2>
+              <span id="count-preparacao" data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-[20px] h-[20px] px-gutter-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-mono text-mono-sm tabular-nums">1</span>
+            </header>
+            <div id="col-preparacao" class="flex flex-col gap-gutter-sm min-h-[120px]"></div>
+          </section>
+
+          <!-- Column 3: Submetida -->
+          <section aria-label="Coluna Submetida" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-md flex flex-col gap-gutter-sm">
+            <header class="flex items-center justify-between">
+              <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Submetida</h2>
+              <span id="count-submetida" data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-[20px] h-[20px] px-gutter-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-mono text-mono-sm tabular-nums">1</span>
+            </header>
+            <div id="col-submetida" class="flex flex-col gap-gutter-sm min-h-[120px]"></div>
+          </section>
+
+          <!-- Column 4: Resultado / Evidência -->
+          <section aria-label="Coluna Resultado e evidência" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-md flex flex-col gap-gutter-sm">
+            <header class="flex items-center justify-between">
+              <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Resultado</h2>
+              <span id="count-resultado" data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-[20px] h-[20px] px-gutter-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-mono text-mono-sm tabular-nums">0</span>
+            </header>
+            <div id="col-resultado" class="flex flex-col gap-gutter-sm min-h-[120px]"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast-msg" hidden role="status" class="fixed bottom-gutter-lg right-gutter-lg z-50 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-inverse-surface dark:bg-dark-inverse-surface text-light-inverse-on-surface dark:text-dark-inverse-on-surface px-gutter-md py-gutter-sm font-label text-label-md">
+    <span id="toast-text"></span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'op_candidaturas_v1';
+    const DEFAULT_ITEMS = [
+      {
+        id: 'ifes-pos',
+        title: '[Exemplo] Pós em Design Educacional — Ifes',
+        source: 'ifes.edu.br/edital · Verificado 18/12/2026',
+        deadline: '28/12/2026',
+        eligibility: 'Confirmado',
+        stage: 'submetida',
+        tasks: [
+          { id: 't1', label: 'Validar edital e gratuidade (R$ 0)', done: true },
+          { id: 't2', label: 'Enviar documentação de inscrição', done: true },
+          { id: 't3', label: 'Anexar comprovante de envio', done: false }
+        ]
+      },
+      {
+        id: 'lfx-a',
+        title: '[Exemplo] Mentoria LFX — Genérico A',
+        source: 'mentorship.lfx.linuxfoundation.org · 15/12/2026',
+        deadline: '05/01/2027',
+        eligibility: 'Desconhecido',
+        stage: 'preparacao',
+        tasks: [
+          { id: 't4', label: 'Confirmar se exige vínculo estudantil ativo', done: false },
+          { id: 't5', label: 'Preparar evidência de código aberto', done: false }
+        ]
+      },
+      {
+        id: 'lfx-b',
+        title: '[Exemplo] Mentoria LFX — Genérico B',
+        source: 'mentorship.lfx.linuxfoundation.org · 16/12/2026',
+        deadline: '12/01/2027',
+        eligibility: 'Desconhecido',
+        stage: 'triagem',
+        tasks: [
+          { id: 't6', label: 'Verificar remuneração e carga horária', done: false }
+        ]
+      }
+    ];
+
+    function loadItems() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+    }
+
+    let items = loadItems();
+
+    function saveItems() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      } catch (e) {}
+    }
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+    }
+
+    function setViewState(state) {
+      document.getElementById('state-normal').hidden = state !== 'normal' && state !== 'offline';
+      document.getElementById('state-loading').hidden = state !== 'loading';
+      document.getElementById('state-empty').hidden = state !== 'empty';
+      document.getElementById('state-error').hidden = state !== 'error';
+      document.getElementById('offline-banner').hidden = state !== 'offline';
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast-msg');
+      document.getElementById('toast-text').textContent = msg;
+      toast.hidden = false;
+      setTimeout(() => { toast.hidden = true; }, 3500);
+    }
+
+    function moveStage(id, newStage) {
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+      if (newStage === 'submetida' && item.eligibility === 'Desconhecido') {
+        showToast('Atenção: há critério Desconhecido pendente. Movido para revisão.');
+      } else {
+        showToast('Status atualizado para "' + stageLabel(newStage) + '".');
+      }
+      item.stage = newStage;
+      saveItems();
+      renderBoard();
+    }
+
+    function toggleTask(itemId, taskId) {
+      const item = items.find(i => i.id === itemId);
+      if (!item) return;
+      const task = item.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      task.done = !task.done;
+      saveItems();
+      renderBoard();
+      showToast(task.done ? 'Tarefa marcada como concluída.' : 'Tarefa reaberta.');
+    }
+
+    function stageLabel(s) {
+      return { triagem: 'Triagem', preparacao: 'Em preparação', submetida: 'Submetida', resultado: 'Resultado' }[s] || s;
+    }
+
+    function renderBoard() {
+      const stages = ['triagem', 'preparacao', 'submetida', 'resultado'];
+      stages.forEach(s => {
+        const container = document.getElementById('col-' + s);
+        const list = items.filter(i => i.stage === s);
+        document.getElementById('count-' + s).textContent = String(list.length);
+        if (list.length === 0) {
+          container.innerHTML = '<p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant p-gutter-sm text-center border border-dashed border-light-outline-variant dark:border-dark-outline-variant rounded">Sem itens nesta etapa</p>';
+          return;
+        }
+        container.innerHTML = list.map(item => {
+          const isConfirmed = item.eligibility === 'Confirmado';
+          const badgeHtml = isConfirmed
+            ? '<span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container font-label text-label-sm"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span><span>Confirmado</span></span>'
+            : '<span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container font-label text-label-sm"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">help</span><span>Desconhecido</span></span>';
+
+          const tasksHtml = item.tasks.map(t => `
+            <label class="flex items-start gap-gutter-xs cursor-pointer py-gutter-xs">
+              <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask('${item.id}', '${t.id}')" class="mt-0.5 rounded border-light-outline dark:border-dark-outline text-light-primary focus:ring-light-primary">
+              <span class="font-body text-body-sm ${t.done ? 'line-through text-light-on-surface-variant dark:text-dark-on-surface-variant' : 'text-light-on-surface dark:text-dark-on-surface'}">${t.label}</span>
+            </label>
+          `).join('');
+
+          return `
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                ${badgeHtml}
+                <span class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">${item.deadline}</span>
+              </div>
+              <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">${item.title}</h3>
+              <p class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant break-all">${item.source}</p>
+              <div class="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-xs flex flex-col">
+                ${tasksHtml}
+              </div>
+              <label class="flex flex-col gap-gutter-xs pt-gutter-xs">
+                <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Mover etapa</span>
+                <select aria-label="Mover etapa de ${item.title}" onchange="moveStage('${item.id}', this.value)" class="min-h-[44px] px-gutter-sm py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest font-label text-label-md text-light-on-surface dark:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                  <option value="triagem" ${item.stage === 'triagem' ? 'selected' : ''}>Triagem</option>
+                  <option value="preparacao" ${item.stage === 'preparacao' ? 'selected' : ''}>Em preparação</option>
+                  <option value="submetida" ${item.stage === 'submetida' ? 'selected' : ''}>Submetida</option>
+                  <option value="resultado" ${item.stage === 'resultado' ? 'selected' : ''}>Resultado</option>
+                </select>
+              </label>
+            </article>
+          `;
+        }).join('');
+      });
+    }
+
+    renderBoard();
+  </script>
+
+
+</body></html>
