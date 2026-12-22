@@ -132,6 +132,12 @@ function ViewFallback() {
   );
 }
 
+function replaceOrPrepend<T extends { id: string }>(records: T[], next: T): T[] {
+  return records.some((record) => record.id === next.id)
+    ? records.map((record) => (record.id === next.id ? next : record))
+    : [next, ...records];
+}
+
 export default function App() {
   const [data, setData] = useState<PlanbookData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -468,44 +474,23 @@ export default function App() {
       if (conflictState.storeName === 'opportunities') {
         const next = { ...(conflictState.localRecord as Opportunity), updatedAt: nowIso };
         await upsertOpportunityChecked(next, undefined, { force: true });
-        setData((prev) => {
-          if (!prev) return prev;
-          const exists = prev.opportunities.some((o) => o.id === next.id);
-          return {
-            ...prev,
-            opportunities: exists
-              ? prev.opportunities.map((o) => (o.id === next.id ? next : o))
-              : [next, ...prev.opportunities],
-          };
-        });
+        setData((prev) =>
+          prev ? { ...prev, opportunities: replaceOrPrepend(prev.opportunities, next) } : prev,
+        );
         broadcastPlanbookSync('opportunities', next.id, 'conflict-overwrite');
       } else if (conflictState.storeName === 'applications') {
         const next = { ...(conflictState.localRecord as ApplicationItem), updatedAt: nowIso };
         await upsertApplicationChecked(next, undefined, { force: true });
-        setData((prev) => {
-          if (!prev) return prev;
-          const exists = prev.applications.some((a) => a.id === next.id);
-          return {
-            ...prev,
-            applications: exists
-              ? prev.applications.map((a) => (a.id === next.id ? next : a))
-              : [next, ...prev.applications],
-          };
-        });
+        setData((prev) =>
+          prev ? { ...prev, applications: replaceOrPrepend(prev.applications, next) } : prev,
+        );
         broadcastPlanbookSync('applications', next.id, 'conflict-overwrite');
       } else {
         const next = { ...(conflictState.localRecord as Competency), updatedAt: nowIso };
         await upsertCompetencyChecked(next, undefined, { force: true });
-        setData((prev) => {
-          if (!prev) return prev;
-          const exists = prev.competencies.some((c) => c.id === next.id);
-          return {
-            ...prev,
-            competencies: exists
-              ? prev.competencies.map((c) => (c.id === next.id ? next : c))
-              : [next, ...prev.competencies],
-          };
-        });
+        setData((prev) =>
+          prev ? { ...prev, competencies: replaceOrPrepend(prev.competencies, next) } : prev,
+        );
         broadcastPlanbookSync('competencies', next.id, 'conflict-overwrite');
       }
       setConflictState(null);

@@ -373,21 +373,15 @@ export function searchGlobalPlanbook(params: {
 
   const scored: Array<{ score: number; item: GlobalSearchItem }> = [];
 
-  for (const act of STATIC_ACTIONS) {
-    const score = scoreMatch(q, act.title, `${act.subtitle} ${act.keywords}`);
-    if (score > 0) {
-      const { keywords: _k, ...item } = act;
-      scored.push({ score: score + 5, item });
+  function scoreStaticItems(entries: typeof STATIC_ACTIONS, bonus: number) {
+    for (const { keywords, ...item } of entries) {
+      const score = scoreMatch(q, item.title, item.subtitle + ' ' + keywords);
+      if (score > 0) scored.push({ score: score + bonus, item });
     }
   }
 
-  for (const rt of STATIC_ROUTES) {
-    const score = scoreMatch(q, rt.title, `${rt.subtitle} ${rt.keywords}`);
-    if (score > 0) {
-      const { keywords: _k, ...item } = rt;
-      scored.push({ score: score + 2, item });
-    }
-  }
+  scoreStaticItems(STATIC_ACTIONS, 5);
+  scoreStaticItems(STATIC_ROUTES, 2);
 
   for (const opp of opportunities) {
     const secondary = [

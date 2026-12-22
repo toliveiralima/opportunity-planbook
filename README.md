@@ -110,3 +110,10 @@ Verificado em `package.json`:
 - `docs/DEPLOY.md`, `docs/CONTINUATION.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/KNOWN_ISSUES.md`, `docs/HANDOFF.md` — guia de publicação estática/privacidade e documentação técnica de continuidade.
 
 Consulte [`docs/DEPLOY.md`](./docs/DEPLOY.md) para preparação de publicação e aviso de privacidade, [`docs/CONTINUATION.md`](./docs/CONTINUATION.md) para o estado do Protocolo V3.2 e [`CHANGELOG.md`](./CHANGELOG.md) para o histórico de alterações.
+
+## Protótipos avulsos
+
+Mantenha `design/tailwind.config.js` junto dos HTMLs ao visualizar a pasta.
+Para usar um HTML isolado no Stitch ou no AI Studio, execute na raiz com Python 3
+`python scripts/exportar_html.py . ../opportunity-html` e use o arquivo gerado.
+Escolha uma pasta de saída nova a cada exportação.
