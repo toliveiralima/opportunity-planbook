@@ -430,10 +430,11 @@ export async function removeOpportunity(id: string): Promise<void> {
   await txPromise(STORES.opportunities, 'readwrite', (s) => s.delete(id));
 }
 
-export async function deleteOpportunityCascade(
-  oppId: string,
-  linkedAppIds: string[],
-  updatedCompetencies: Competency[],
+async function writeOpportunityCascade(
+  competencies: Competency[],
+  failure: string,
+  cancellation: string,
+  write: (opportunities: IDBObjectStore, applications: IDBObjectStore) => void,
 ): Promise<void> {
   const db = await openDb();
   await new Promise<void>((resolve, reject) => {
@@ -448,16 +449,11 @@ export async function deleteOpportunityCascade(
     const fail = (err: unknown) => {
       if (settled) return;
       settled = true;
-      reject(formatStorageError(err, 'Falha ao excluir oportunidade de forma atômica no IndexedDB.'));
+      reject(formatStorageError(err, failure));
     };
     try {
-      oppStore.delete(oppId);
-      for (const appId of linkedAppIds) {
-        appStore.delete(appId);
-      }
-      for (const comp of updatedCompetencies) {
-        compStore.put(comp);
-      }
+      write(oppStore, appStore);
+      for (const comp of competencies) compStore.put(comp);
     } catch (err) {
       try {
         tx.abort();
@@ -474,8 +470,24 @@ export async function deleteOpportunityCascade(
       }
     };
     tx.onerror = () => fail(tx.error);
-    tx.onabort = () => fail(tx.error || new Error('Exclusão local cancelada para preservar integridade.'));
+    tx.onabort = () => fail(tx.error || new Error(cancellation));
   });
+}
+
+export async function deleteOpportunityCascade(
+  oppId: string,
+  linkedAppIds: string[],
+  updatedCompetencies: Competency[],
+): Promise<void> {
+  await writeOpportunityCascade(
+    updatedCompetencies,
+    'Falha ao excluir oportunidade de forma atômica no IndexedDB.',
+    'Exclusão local cancelada para preservar integridade.',
+    (opportunities, applications) => {
+      opportunities.delete(oppId);
+      for (const id of linkedAppIds) applications.delete(id);
+    },
+  );
 }
 
 export async function restoreOpportunityCascade(
@@ -483,47 +495,15 @@ export async function restoreOpportunityCascade(
   linkedApps: ApplicationItem[],
   affectedCompetencies: Competency[],
 ): Promise<void> {
-  const db = await openDb();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(
-      [STORES.opportunities, STORES.applications, STORES.competencies],
-      'readwrite',
-    );
-    const oppStore = tx.objectStore(STORES.opportunities);
-    const appStore = tx.objectStore(STORES.applications);
-    const compStore = tx.objectStore(STORES.competencies);
-    let settled = false;
-    const fail = (err: unknown) => {
-      if (settled) return;
-      settled = true;
-      reject(formatStorageError(err, 'Falha ao restaurar oportunidade no IndexedDB.'));
-    };
-    try {
-      oppStore.put(opp);
-      for (const app of linkedApps) {
-        appStore.put(app);
-      }
-      for (const comp of affectedCompetencies) {
-        compStore.put(comp);
-      }
-    } catch (err) {
-      try {
-        tx.abort();
-      } catch {
-        // ignore
-      }
-      fail(err);
-      return;
-    }
-    tx.oncomplete = () => {
-      if (!settled) {
-        settled = true;
-        resolve();
-      }
-    };
-    tx.onerror = () => fail(tx.error);
-    tx.onabort = () => fail(tx.error || new Error('Restauração local cancelada para preservar integridade.'));
-  });
+  await writeOpportunityCascade(
+    affectedCompetencies,
+    'Falha ao restaurar oportunidade no IndexedDB.',
+    'Restauração local cancelada para preservar integridade.',
+    (opportunities, applications) => {
+      opportunities.put(opp);
+      for (const app of linkedApps) applications.put(app);
+    },
+  );
 }
 
 export async function upsertApplication(app: ApplicationItem): Promise<void> {
