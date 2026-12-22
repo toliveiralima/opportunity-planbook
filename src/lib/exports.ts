@@ -29,6 +29,12 @@ export function escapeCsvCell(value: unknown): string {
   return safe;
 }
 
+function serializeCsv(header: string[], rows: unknown[][]): string {
+  // UTF-8 BOM and CRLF for spreadsheet readers on Windows.
+  const lines = [header, ...rows].map((row) => row.map(escapeCsvCell).join(','));
+  return '\uFEFF' + lines.join('\r\n') + '\r\n';
+}
+
 export function generateOpportunitiesCsv(opportunities: Opportunity[]): string {
   const header = [
     'Título',
@@ -82,11 +88,10 @@ export function generateOpportunitiesCsv(opportunities: Opportunity[]): string {
       o.verifiedAt ? formatDateBr(o.verifiedAt) : '',
       o.isExample ? 'Sim' : 'Não',
       o.notes,
-    ].map(escapeCsvCell).join(',');
+    ];
   });
 
-  // UTF-8 BOM helps Excel/LibreOffice on Windows open Portuguese accents cleanly
-  return '\uFEFF' + [header.map(escapeCsvCell).join(','), ...rows].join('\r\n') + '\r\n';
+  return serializeCsv(header, rows);
 }
 
 function cleanMdCell(value: unknown): string {
@@ -186,10 +191,10 @@ export function generateApplicationsCsv(applications: ApplicationItem[]): string
       (a.requiredDocs || []).join('; '),
       a.notes,
       a.updatedAt,
-    ].map(escapeCsvCell).join(',');
+    ];
   });
 
-  return '\uFEFF' + [header.map(escapeCsvCell).join(','), ...rows].join('\r\n') + '\r\n';
+  return serializeCsv(header, rows);
 }
 
 export interface BenefitTemplatePreset {
