@@ -591,7 +591,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         showToast('Informe uma URL válida iniciando com http:// ou https://.');
         return;
       }
-      const norm = raw.toLowerCase().replace(/\/+$/, '');
+      let end = raw.length;
+      while (end > 0 && raw[end - 1] === '/') end -= 1;
+      const norm = raw.slice(0, end).toLowerCase();
       let saved = [];
       try { saved = JSON.parse(localStorage.getItem('op_inbox_urls_v1') || '[]'); } catch (e) {}
       if (norm.includes('ifes.edu.br') || saved.includes(norm)) {

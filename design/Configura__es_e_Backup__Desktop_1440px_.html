@@ -391,7 +391,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           showToast('JSON inválido: campo "opportunities" ausente.');
           return;
         }
-        const unique = new Set(parsed.opportunities.map(o => String(o.url || '').toLowerCase().replace(/\/+$/, '')));
+        const unique = new Set(parsed.opportunities.map(o => {
+          const url = String(o.url || '').toLowerCase();
+          let end = url.length;
+          while (end > 0 && url[end - 1] === '/') end -= 1;
+          return url.slice(0, end);
+        }));
         showToast('Backup validado: ' + unique.size + ' URL(s) únicas restauradas sem duplicação.');
       } catch (e) {
         showToast('Erro de sintaxe no JSON informado.');

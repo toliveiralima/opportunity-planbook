@@ -1,3 +1,4 @@
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -16,23 +17,6 @@ import {
   emitProductionPwaArtifacts,
   generateServiceWorkerSource,
 } from '../src/lib/pwaBuild';
-
-const asyncTests: Array<{ name: string; fn: () => Promise<'skipped' | void> }> = [];
-
-function runTest(name: string, fn: () => void) {
-  try {
-    fn();
-    console.log(`PASS: ${name}`);
-  } catch (err) {
-    console.error(`FAIL: ${name}`);
-    console.error(err);
-    process.exitCode = 1;
-  }
-}
-
-function runAsyncTest(name: string, fn: () => Promise<'skipped' | void>) {
-  asyncTests.push({ name, fn });
-}
 
 class FakeRequest {
   url: string;
@@ -483,7 +467,7 @@ async function verifySwExecutionInVm(
   }
 }
 
-runTest('Manifest & Brand: generates valid pt-BR Web App Manifest with empty official icons and no invented icons', () => {
+test('Manifest & Brand: generates valid pt-BR Web App Manifest with empty official icons and no invented icons', () => {
   const raw = buildManifestJson();
   const parsed = JSON.parse(raw) as typeof APP_MANIFEST_CONFIG;
 
@@ -505,7 +489,7 @@ runTest('Manifest & Brand: generates valid pt-BR Web App Manifest with empty off
   assert.ok(!brandMark.includes('<svg'));
 });
 
-runTest('Precache & Versioning: hashes all own assets including lazy chunks and changes version on content change', () => {
+test('Precache & Versioning: hashes all own assets including lazy chunks and changes version on content change', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'op-pwa-fixture-'));
   try {
     fs.mkdirSync(path.join(tmpDir, 'assets', 'chunks'), { recursive: true });
@@ -544,7 +528,7 @@ runTest('Precache & Versioning: hashes all own assets including lazy chunks and 
   }
 });
 
-runTest('Service Worker lifecycle rules & Cache allowlist classifier', () => {
+test('Service Worker lifecycle rules & Cache allowlist classifier', () => {
   const origin = 'https://planbook.exemplo.local';
   const precache = ['/index.html', '/manifest.webmanifest', '/assets/main-123.js', '/assets/lazy-456.js'];
   const version = `${SW_CACHE_PREFIX}1234567890abcdef`;
@@ -601,7 +585,7 @@ runTest('Service Worker lifecycle rules & Cache allowlist classifier', () => {
   );
 });
 
-runAsyncTest('VM Execution (Multi-chunk fixture): partial install failure, false readiness, query navigation, lazy chunks, and strict exclusions', async () => {
+test('VM Execution (Multi-chunk fixture): partial install failure, false readiness, query navigation, lazy chunks, and strict exclusions', async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'op-pwa-vm-'));
   try {
     fs.mkdirSync(path.join(tmpDir, 'assets', 'chunks'), { recursive: true });
@@ -626,7 +610,7 @@ runAsyncTest('VM Execution (Multi-chunk fixture): partial install failure, false
   }
 });
 
-runAsyncTest('VM Execution (Real dist/sw.js): validates emitted manifest.webmanifest and runs full SW lifecycle in node:vm', async () => {
+test('VM Execution (Real dist/sw.js): validates emitted manifest.webmanifest and runs full SW lifecycle in node:vm', async (t) => {
   const distDir = path.resolve(process.cwd(), 'dist');
   const manifestPath = path.join(distDir, 'manifest.webmanifest');
   const swPath = path.join(distDir, 'sw.js');
@@ -634,8 +618,8 @@ runAsyncTest('VM Execution (Real dist/sw.js): validates emitted manifest.webmani
     if (process.env.REQUIRE_DIST_BUILD === '1') {
       assert.fail('dist/manifest.webmanifest ou dist/sw.js ausentes em modo REQUIRE_DIST_BUILD=1.');
     }
-    console.log('SKIPPED (TESTE NÃO EXECUTADO — dist/ ausente; execute npm run build antes): VM Execution (Real dist/sw.js)');
-    return 'skipped';
+    t.skip('Build ausente. Execute npm run build para validar dist/sw.js.');
+    return;
   }
 
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as typeof APP_MANIFEST_CONFIG;
@@ -658,28 +642,3 @@ runAsyncTest('VM Execution (Real dist/sw.js): validates emitted manifest.webmani
   }
   await verifySwExecutionInVm(swCode, payloads, 'DistVM');
 });
-
-(async () => {
-  let skippedCount = 0;
-  for (const t of asyncTests) {
-    try {
-      const outcome = await t.fn();
-      if (outcome === 'skipped') {
-        skippedCount += 1;
-      } else {
-        console.log(`PASS: ${t.name}`);
-      }
-    } catch (err) {
-      console.error(`FAIL: ${t.name}`);
-      console.error(err);
-      process.exitCode = 1;
-    }
-  }
-  if (!process.exitCode) {
-    if (skippedCount > 0) {
-      console.log(`PWA TESTS FINISHED WITH ${skippedCount} SKIPPED (build dist/ to execute all)`);
-    } else {
-      console.log('ALL PWA TESTS PASSED');
-    }
-  }
-})();

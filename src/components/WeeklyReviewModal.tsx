@@ -312,21 +312,22 @@ export function WeeklyReviewModal({
                     key={`${app.id}-${task.id}`}
                     className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-card p-3 flex items-start justify-between gap-2.5"
                   >
-                    <label className="flex items-start gap-2.5 cursor-pointer min-w-0 flex-1">
+                    <div className="flex items-start gap-2.5 cursor-pointer min-w-0 flex-1">
                       <input
+                        id={`weekly-task-${app.id}-${task.id}`}
                         type="checkbox"
                         checked={task.done}
                         onChange={() => onToggleTask(app.id, task.id)}
                         className="mt-0.5 w-4 h-4 rounded border-light-outline dark:border-dark-outline text-light-primary dark:text-dark-primary shrink-0"
                       />
-                      <span className="flex flex-col gap-0.5 min-w-0">
-                        <span className="text-sm font-semibold">{task.label}</span>
+                      <label htmlFor={`weekly-task-${app.id}-${task.id}`} className="flex flex-col gap-0.5 min-w-0 flex-1 cursor-pointer">
+                        <span className="text-sm font-semibold"><span className="sr-only">Tarefa </span>{task.label}</span>
                         <span className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
                           {app.title}
                           {task.dueDate ? ` · Prazo ${formatDateBr(task.dueDate)}` : ''}
                         </span>
-                      </span>
-                    </label>
+                      </label>
+                    </div>
                   </li>
                 ))}
 
