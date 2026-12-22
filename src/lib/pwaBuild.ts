@@ -79,7 +79,7 @@ export function generateServiceWorkerSource(params: {
   cacheVersion: string;
   precachePaths: string[];
 }): string {
-  const uniquePaths = Array.from(new Set(params.precachePaths)).sort();
+  const uniquePaths = Array.from(new Set(params.precachePaths)).sort((a, b) => a.localeCompare(b, 'en'));
   return `/* Native production-only Service Worker for Opportunity Planbook */
 const CACHE_NAME = ${JSON.stringify(params.cacheVersion)};
 const CACHE_PREFIX = ${JSON.stringify(SW_CACHE_PREFIX)};
@@ -252,7 +252,7 @@ export function emitProductionPwaArtifacts(distDir: string): {
 
   const assets = collectDistAssets(distDir);
   const cacheVersion = computePrecacheVersion(assets);
-  const precachePaths = Array.from(new Set(assets.map((a) => a.urlPath))).sort();
+  const precachePaths = Array.from(new Set(assets.map((a) => a.urlPath))).sort((a, b) => a.localeCompare(b, 'en'));
   if (!precachePaths.includes('/index.html')) {
     throw new Error('Build inválido: /index.html ausente para precache offline.');
   }

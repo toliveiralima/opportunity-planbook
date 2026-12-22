@@ -1,3 +1,4 @@
+import { randomSuffix } from '../lib/randomSuffix';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import type {
@@ -381,7 +382,7 @@ export function OpportunityFormModal({
           updatedAt: nowIso,
         }
       : {
-          id: `opp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          id: `opp-${Date.now()}-${randomSuffix()}`,
           title: cleanTitle,
           url: cleanUrl,
           normalizedUrl: normalized,

@@ -1,3 +1,4 @@
+import { randomSuffix } from './randomSuffix';
 import type { PlanbookData } from '../types';
 
 export type SyncStoreName = 'opportunities' | 'applications' | 'competencies' | 'profile' | 'all';
@@ -13,7 +14,7 @@ export interface PlanbookSyncMessage {
 const CHANNEL_NAME = 'opportunity_planbook_sync_v1';
 const STORAGE_PING_KEY = 'op_sync_ping_v1';
 
-const TAB_ID = `tab-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+const TAB_ID = `tab-${Date.now().toString(36)}-${randomSuffix()}`;
 
 /**
  * Pure persistence conflict check: returns true when the stored record
@@ -126,7 +127,7 @@ export function broadcastPlanbookSync(store: SyncStoreName, id?: string, reason?
 
   if (typeof localStorage !== 'undefined') {
     try {
-      localStorage.setItem(STORAGE_PING_KEY, JSON.stringify({ ...payload, nonce: Math.random() }));
+      localStorage.setItem(STORAGE_PING_KEY, JSON.stringify({ ...payload, nonce: randomSuffix() }));
     } catch {
       // Ignore quota/privacy errors on non-critical ping.
     }

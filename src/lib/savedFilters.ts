@@ -1,3 +1,4 @@
+import { randomSuffix } from './randomSuffix';
 import type {
   ArchivedFilterMode,
   CriterionStatus,
@@ -153,7 +154,7 @@ export function createSavedFilterRecord(
   const check = validateSavedFilterName(name, existing);
   if (!check.ok) return check;
   const item: SavedOpportunityFilter = {
-    id: `flt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: `flt-${Date.now()}-${randomSuffix()}`,
     name: check.name,
     filters: sanitizeOpportunityFilters(filters),
     sortBy,
@@ -209,7 +210,7 @@ export function duplicateSavedFilterRecord(
   }
   const copy: SavedOpportunityFilter = {
     ...target,
-    id: `flt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: `flt-${Date.now()}-${randomSuffix()}`,
     name: candidate,
     filters: sanitizeOpportunityFilters(target.filters),
     updatedAt: new Date().toISOString(),
