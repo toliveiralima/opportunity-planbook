@@ -528,6 +528,12 @@ export function validateUrlInput(rawUrl: string): UrlValidationResult {
   return { valid: true, normalized };
 }
 
+function trimTrailingSlashes(pathname: string): string {
+  let end = pathname.length;
+  while (end > 0 && pathname[end - 1] === '/') end -= 1;
+  return pathname.slice(0, end);
+}
+
 /**
  * Normalize URL for reliable deduplication:
  * - lowercases protocol + hostname
@@ -549,10 +555,7 @@ export function normalizeUrl(rawUrl: string): string | null {
   if ((protocol === 'http:' && port === '80') || (protocol === 'https:' && port === '443')) {
     port = '';
   }
-  let pathname = parsed.pathname.replace(/\/+$/, '');
-  if (pathname === '') {
-    pathname = '';
-  }
+  const pathname = trimTrailingSlashes(parsed.pathname);
 
   const keptParams: Array<[string, string]> = [];
   parsed.searchParams.forEach((value, key) => {
@@ -574,7 +577,7 @@ export function extractDomainLabel(rawUrl: string): string {
   try {
     const parsed = new URL(rawUrl.trim());
     const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
-    const path = parsed.pathname.replace(/\/+$/, '');
+    const path = trimTrailingSlashes(parsed.pathname);
     return path ? `${host}${path}` : host;
   } catch {
     return rawUrl.trim();

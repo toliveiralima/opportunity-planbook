@@ -1004,13 +1004,15 @@ export function CompetenciesView({
               </label>
             </div>
 
-            <label className="flex flex-col gap-1">
+            <div className="flex flex-col gap-1">
               <div className="flex items-center justify-between text-xs font-semibold">
-                <span>Progresso do plano</span>
+                <label htmlFor="competency-plan-progress">Progresso do plano</label>
                 <span className="font-mono tabular-nums">{planProgress}%</span>
               </div>
               <input
+                id="competency-plan-progress"
                 type="range"
+                aria-valuetext={`${planProgress}%`}
                 min={0}
                 max={100}
                 step={5}
@@ -1018,7 +1020,7 @@ export function CompetenciesView({
                 onChange={(e) => setPlanProgress(Number(e.target.value))}
                 className="w-full accent-light-primary dark:accent-dark-primary"
               />
-            </label>
+            </div>
 
             {opportunities.length > 0 && (
               <fieldset className="flex flex-col gap-1.5">

@@ -1,3 +1,4 @@
+import { resolveChromeBinary } from './chromeBinary.mjs';
 import http from 'node:http';
 import { previewFiles } from './previewFiles.mjs';
 import fs from 'node:fs';
@@ -26,58 +27,6 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const port = server.address().port;
 const appUrl = `http://127.0.0.1:${port}`;
 console.log(`Auditor HTTP server running at ${appUrl}`);
-
-function resolveChromeBinary() {
-  const fromEnv = process.env.CHROME_BIN || process.env.CHROMIUM_PATH;
-  if (fromEnv && fs.existsSync(fromEnv)) return fromEnv;
-
-  const whichNames = ['chromium', 'chromium-browser', 'google-chrome', 'google-chrome-stable'];
-  for (const bin of whichNames) {
-    try {
-      const found = cp.execFileSync('which', [bin], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-      if (found && fs.existsSync(found)) return found;
-    } catch {
-      // continue searching
-    }
-  }
-
-  const fixedCandidates = [
-    '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
-    '/usr/bin/google-chrome',
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  ];
-  for (const candidate of fixedCandidates) {
-    if (fs.existsSync(candidate)) return candidate;
-  }
-
-  const searchRoots = [
-    path.join(os.homedir(), '.cache', 'ms-playwright'),
-    '/ms-playwright',
-  ];
-  for (const root of searchRoots) {
-    if (!fs.existsSync(root)) continue;
-    try {
-      const entries = fs.readdirSync(root).sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
-      for (const entry of entries) {
-        for (const rel of [
-          path.join(entry, 'chrome-headless-shell-linux64', 'chrome-headless-shell'),
-          path.join(entry, 'chrome-linux64', 'chrome'),
-          path.join(entry, 'chrome-linux', 'chrome'),
-        ]) {
-          const full = path.join(root, rel);
-          if (fs.existsSync(full)) return full;
-        }
-      }
-    } catch {
-      // ignore unreadable cache root
-    }
-  }
-
-  throw new Error(
-    'Chromium/Chrome não encontrado. Defina CHROME_BIN ou instale Chromium/Playwright no ambiente.',
-  );
-}
 
 const chromeBin = resolveChromeBinary();
 const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cdp-a11y-'));
@@ -116,7 +65,7 @@ class CdpClient {
     this.events = [];
     this.ready = new Promise((resolve, reject) => {
       this.ws.onopen = () => resolve();
-      this.ws.onerror = (e) => reject(e);
+      this.ws.onerror = (event) => reject(new Error('Falha na conexão com o navegador.', { cause: event }));
     });
     this.ws.onmessage = (event) => {
       const msg = JSON.parse(event.data);
@@ -181,7 +130,7 @@ await new Promise((r) => setTimeout(r, 1000));
 function parseRgb(colorStr) {
   const match = colorStr.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
   if (!match) return [0, 0, 0];
-  return [parseInt(match[1], 10), parseInt(match[2], 10), parseInt(match[3], 10)];
+  return [Number.parseInt(match[1], 10), Number.parseInt(match[2], 10), Number.parseInt(match[3], 10)];
 }
 
 function luminance([r, g, b]) {

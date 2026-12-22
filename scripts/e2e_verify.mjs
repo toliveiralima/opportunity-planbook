@@ -8,6 +8,7 @@
  *   npm run build && npm run test:e2e
  *   (or set CHROME_BIN=/path/to/chromium if Chromium is installed in a custom path)
  */
+import { resolveChromeBinary } from './chromeBinary.mjs';
 import cp from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -35,52 +36,6 @@ const MIME = {
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
 };
-
-function resolveChromeBinary() {
-  const fromEnv = process.env.CHROME_BIN || process.env.CHROMIUM_PATH;
-  if (fromEnv && fs.existsSync(fromEnv)) return fromEnv;
-
-  for (const bin of ['chromium', 'chromium-browser', 'google-chrome', 'google-chrome-stable']) {
-    try {
-      const found = cp
-        .execFileSync('which', [bin], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-        .trim();
-      if (found && fs.existsSync(found)) return found;
-    } catch {
-      // continue
-    }
-  }
-
-  for (const candidate of [
-    '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
-    '/usr/bin/google-chrome',
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  ]) {
-    if (fs.existsSync(candidate)) return candidate;
-  }
-
-  for (const root of [path.join(os.homedir(), '.cache', 'ms-playwright'), '/ms-playwright']) {
-    if (!fs.existsSync(root)) continue;
-    try {
-      const entries = fs.readdirSync(root).sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
-      for (const entry of entries) {
-        for (const rel of [
-          path.join(entry, 'chrome-headless-shell-linux64', 'chrome-headless-shell'),
-          path.join(entry, 'chrome-linux64', 'chrome'),
-          path.join(entry, 'chrome-linux', 'chrome'),
-        ]) {
-          const full = path.join(root, rel);
-          if (fs.existsSync(full)) return full;
-        }
-      }
-    } catch {
-      // ignore
-    }
-  }
-
-  throw new Error('Chromium/Chrome não encontrado. Defina CHROME_BIN ou instale Chromium no ambiente.');
-}
 
 const resolvePreview = previewFiles(distDir);
 const server = http.createServer((req, res) => {

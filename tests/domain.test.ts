@@ -1,3 +1,4 @@
+import test from 'node:test';
 import { randomSuffix } from '../src/lib/randomSuffix';
 import assert from 'node:assert/strict';
 import {
@@ -44,6 +45,7 @@ import {
   MAX_BACKUP_ITEMS,
   normalizeTagInput,
   normalizeUrl,
+  extractDomainLabel,
   PRIORITY_WEIGHT_PRESETS,
   resolveEffectiveTheme,
   resolveThemeColor,
@@ -86,31 +88,14 @@ import { loadPlanbookData, saveAllPlanbookData, upsertOpportunity } from '../src
 import { getFocusableElements } from '../src/lib/useFocusTrap';
 import type { Opportunity, PlanbookData } from '../src/types';
 
-const asyncTests: Array<{ name: string; fn: () => Promise<void> }> = [];
-
-function runTest(name: string, fn: () => void) {
-  try {
-    fn();
-    console.log(`PASS: ${name}`);
-  } catch (err) {
-    console.error(`FAIL: ${name}`);
-    console.error(err);
-    process.exitCode = 1;
-  }
-}
-
-function runAsyncTest(name: string, fn: () => Promise<void>) {
-  asyncTests.push({ name, fn });
-}
-
 // 1. Dates
-runTest('Generated local identifiers have a fixed-width random suffix', () => {
+test('Generated local identifiers have a fixed-width random suffix', () => {
   const first = randomSuffix();
   assert.match(first, /^[a-f0-9]{24}$/);
   assert.notEqual(first, randomSuffix());
 });
 
-runTest('Dates: validates real calendar dates and rejects invalid ones', () => {
+test('Dates: validates real calendar dates and rejects invalid ones', () => {
   assert.equal(isValidIsoDate('2026-12-25'), true);
   assert.equal(isValidIsoDate('2024-02-29'), true); // leap year
   assert.equal(isValidIsoDate('2026-02-29'), false); // non-leap year
@@ -120,7 +105,7 @@ runTest('Dates: validates real calendar dates and rejects invalid ones', () => {
   assert.equal(isValidIsoDate(''), false);
 });
 
-runTest('Dates: formats pt-BR and computes timezone-safe day differences', () => {
+test('Dates: formats pt-BR and computes timezone-safe day differences', () => {
   assert.equal(formatDateBr('2026-12-28'), '28/12/2026');
   assert.equal(formatDateBr(''), 'Data não definida');
   assert.equal(daysUntil('2026-12-25', '2026-12-20'), 5);
@@ -130,7 +115,7 @@ runTest('Dates: formats pt-BR and computes timezone-safe day differences', () =>
 });
 
 // 2. URL Normalization & Deduplication
-runTest('URLs: normalizes scheme, host, www, trailing slash, hash, and tracking params', () => {
+test('URLs: normalizes scheme, host, www, trailing slash, hash, and tracking params', () => {
   assert.equal(isValidHttpUrl('javascript:alert(1)'), false);
   assert.equal(isValidHttpUrl('http://localhost'), false);
   assert.equal(isValidHttpUrl('https://exemplo.org/edital'), true);
@@ -146,7 +131,7 @@ runTest('URLs: normalizes scheme, host, www, trailing slash, hash, and tracking 
   assert.equal(isDuplicateUrl('https://outro.org/edital', existing).duplicate, false);
 });
 
-runTest('URLs: validateUrlInput returns pt-BR errors for empty, bad protocol, missing domain, and accepts valid URLs', () => {
+test('URLs: validateUrlInput returns pt-BR errors for empty, bad protocol, missing domain, and accepts valid URLs', () => {
   const empty = validateUrlInput('   ');
   assert.equal(empty.valid, false);
   assert.match(empty.error || '', /Informe uma URL/i);
@@ -180,7 +165,7 @@ runTest('URLs: validateUrlInput returns pt-BR errors for empty, bad protocol, mi
 });
 
 // 3. Eligibility Gate & Explainable Priority
-runTest('Eligibility: essential unknown blocks confirmado and lowers confidence', () => {
+test('Eligibility: essential unknown blocks confirmado and lowers confidence', () => {
   const unknownRes = evaluateEligibility([
     { id: '1', label: 'Remoto', required: true, status: 'confirmado', evidence: 'ok' },
     { id: '2', label: 'Matrícula', required: true, status: 'desconhecido', evidence: '' },
@@ -204,7 +189,7 @@ runTest('Eligibility: essential unknown blocks confirmado and lowers confidence'
   assert.equal(evaluateEligibility([]).status, 'desconhecido');
 });
 
-runTest('Priority: respects weight sum and caps blocked items', () => {
+test('Priority: respects weight sum and caps blocked items', () => {
   assert.equal(validateWeightsSum(DEFAULT_PROFILE.weights).valid, true);
   assert.equal(validateWeightsSum({ ...DEFAULT_PROFILE.weights, prazo: 99 }).valid, false);
 
@@ -221,7 +206,7 @@ runTest('Priority: respects weight sum and caps blocked items', () => {
 });
 
 // 4. Filters & Sorting
-runTest('Filters: filters by group, eligibility, and search query', () => {
+test('Filters: filters by group, eligibility, and search query', () => {
   const seed = createSeedData(new Date('2026-12-20T12:00:00Z'));
   assert.equal(filterOpportunities(seed.opportunities, { group: 'carreira', eligibility: 'all', query: '' }).length, 2);
   assert.equal(filterOpportunities(seed.opportunities, { group: 'all', eligibility: 'confirmado', query: '' }).length, 2);
@@ -230,7 +215,7 @@ runTest('Filters: filters by group, eligibility, and search query', () => {
   assert.equal(filterOpportunities(seed.opportunities, { group: 'all', eligibility: 'all', query: 'inexistente-xyz' }).length, 0);
 });
 
-runTest('Filters: filters by deadline windows (7d, 14d, 30d, vencido, sem_prazo) including benefit deadlines', () => {
+test('Filters: filters by deadline windows (7d, 14d, 30d, vencido, sem_prazo) including benefit deadlines', () => {
   const seed = createSeedData(new Date('2026-12-20T12:00:00Z'));
   const base = seed.opportunities[0];
   const sample = [
@@ -264,7 +249,7 @@ runTest('Filters: filters by deadline windows (7d, 14d, 30d, vencido, sem_prazo)
   );
 });
 
-runTest('Sort: sortOpportunities sorts deterministically without mutating source array', () => {
+test('Sort: sortOpportunities sorts deterministically without mutating source array', () => {
   const seed = createSeedData(new Date('2026-12-20T12:00:00Z'));
   const beforeIds = seed.opportunities.map((o) => o.id);
 
@@ -284,7 +269,7 @@ runTest('Sort: sortOpportunities sorts deterministically without mutating source
 });
 
 // 5. ICS Export (RFC 5545) & Calendar Grouping
-runTest('ICS: generates RFC 5545 VCALENDAR with CRLF, escaping, and exclusive DTEND', () => {
+test('ICS: generates RFC 5545 VCALENDAR with CRLF, escaping, and exclusive DTEND', () => {
   assert.equal(escapeIcsText('Bolsa; A, B\\C\nD'), 'Bolsa\\; A\\, B\\\\C\\nD');
   const ics = generateIcsContent(
     [
@@ -323,7 +308,7 @@ runTest('ICS: generates RFC 5545 VCALENDAR with CRLF, escaping, and exclusive DT
   assert.equal(events.length, 4);
 });
 
-runTest('Calendar: groupCalendarEventsByProximity separates critical, soon, upcoming, and overdue', () => {
+test('Calendar: groupCalendarEventsByProximity separates critical, soon, upcoming, and overdue', () => {
   const groups = groupCalendarEventsByProximity(
     [
       { id: '1', title: 'Hoje', date: '2026-12-20', kind: 'beneficio', statusLabel: 'Expira', description: '', tone: 'warning' },
@@ -344,7 +329,7 @@ runTest('Calendar: groupCalendarEventsByProximity separates critical, soon, upco
   assert.deepEqual(onlyUpcoming.map((g) => g.key), ['upcoming']);
 });
 
-runTest('Calendar & Applications: includes independent application deadlines without duplicating same opportunity date', () => {
+test('Calendar & Applications: includes independent application deadlines without duplicating same opportunity date', () => {
   const seed = createSeedData(new Date('2026-12-20T12:00:00Z'));
   const targetApp = { ...seed.applications[0], id: 'app-custom-deadline', deadline: '2027-01-25' };
   const eventsCustom = buildCalendarEvents(seed.opportunities, [targetApp]);
@@ -357,7 +342,7 @@ runTest('Calendar & Applications: includes independent application deadlines wit
 });
 
 // 6. Versioned JSON Backup & Deduplicated Restore
-runTest('Backup: validates schema, rejects malformed JSON, and deduplicates URLs', () => {
+test('Backup: validates schema, rejects malformed JSON, and deduplicates URLs', () => {
   const seed = createSeedData(new Date('2026-12-20T12:00:00Z'));
   const badSyntax = validateAndMergeBackup('{invalid', seed);
   assert.equal(badSyntax.ok, false);
@@ -401,7 +386,7 @@ runTest('Backup: validates schema, rejects malformed JSON, and deduplicates URLs
 });
 
 // 7. Theme resolution & critical deadline statuses
-runTest('Theme: resolveEffectiveTheme handles light, dark, system, and fallback', () => {
+test('Theme: resolveEffectiveTheme handles light, dark, system, and fallback', () => {
   assert.equal(resolveEffectiveTheme('light', true), 'light');
   assert.equal(resolveEffectiveTheme('dark', false), 'dark');
   assert.equal(resolveEffectiveTheme('system', true), 'dark');
@@ -410,7 +395,7 @@ runTest('Theme: resolveEffectiveTheme handles light, dark, system, and fallback'
   assert.equal(resolveEffectiveTheme(null, false), 'light');
 });
 
-runTest('Deadlines: getDeadlineStatus classifies none, overdue, today, critical, soon, and normal', () => {
+test('Deadlines: getDeadlineStatus classifies none, overdue, today, critical, soon, and normal', () => {
   assert.equal(getDeadlineStatus('', '2026-12-20').severity, 'none');
   assert.equal(getDeadlineStatus('data-invalida', '2026-12-20').severity, 'none');
 
@@ -435,7 +420,7 @@ runTest('Deadlines: getDeadlineStatus classifies none, overdue, today, critical,
   assert.match(normal.label, /Em 21 dias/i);
 });
 
-runTest('Backup: preserves theme preference "system" across export/restore', () => {
+test('Backup: preserves theme preference "system" across export/restore', () => {
   const seed = createSeedData(new Date('2026-12-20T12:00:00Z'));
   const withSystem = { ...seed, profile: { ...seed.profile, theme: 'system' as const } };
   const payload = buildBackupPayload(withSystem);
@@ -446,7 +431,7 @@ runTest('Backup: preserves theme preference "system" across export/restore', () 
 });
 
 // 8. Final Reliability Round: Isolated Fixtures & Edge Cases
-runTest('Backup round-trip: preserves full fixture fidelity without mutating existing target data', () => {
+test('Backup round-trip: preserves full fixture fidelity without mutating existing target data', () => {
   const source: PlanbookData = {
     opportunities: [
       {
@@ -560,7 +545,7 @@ runTest('Backup round-trip: preserves full fixture fidelity without mutating exi
   assert.ok(mergedNonDestructive.merged?.opportunities.some((o) => o.id === 'fx-opp-1'));
 });
 
-runTest('Backup validation: rejects empty, oversized, array root, unknown version, bad data shape, and item limit', () => {
+test('Backup validation: rejects empty, oversized, array root, unknown version, bad data shape, and item limit', () => {
   const target: PlanbookData = {
     opportunities: [],
     applications: [],
@@ -611,7 +596,7 @@ runTest('Backup validation: rejects empty, oversized, array root, unknown versio
   assert.match(resItems.error || '', /máximo permitido/i);
 });
 
-runTest('Security & untrusted input: rejects partial weights without NaN, strips javascript: evidenceUrl, and cleans control chars', () => {
+test('Security & untrusted input: rejects partial weights without NaN, strips javascript: evidenceUrl, and cleans control chars', () => {
   // Partial weights must fail explicit 5-key validation and never produce NaN priority
   const partialWeights = { prazo: 100 } as unknown as PlanbookData['profile']['weights'];
   assert.equal(validateWeightsSum(partialWeights).valid, false);
@@ -681,7 +666,7 @@ runTest('Security & untrusted input: rejects partial weights without NaN, strips
   assert.equal(Number.isFinite(scoreCheck.score), true);
 });
 
-runTest('Backup integrity: resolves colliding IDs safely and cleans/remaps orphan references', () => {
+test('Backup integrity: resolves colliding IDs safely and cleans/remaps orphan references', () => {
   const existingOppId = 'shared-id';
   const target: PlanbookData = {
     opportunities: [
@@ -817,7 +802,7 @@ runTest('Backup integrity: resolves colliding IDs safely and cleans/remaps orpha
   assert.deepEqual(cleanedComp.linkedOpportunityIds, [existingOppId]);
 });
 
-runTest('ICS, eligibility, and seed demo guarantees: empty ICS safe, control chars escaped, benefit vs application separated, fictional labels preserved', () => {
+test('ICS, eligibility, and seed demo guarantees: empty ICS safe, control chars escaped, benefit vs application separated, fictional labels preserved', () => {
   assert.equal(escapeIcsText('Linha\r\nCom\u0000Controle;A,B\\C'), 'Linha\\nComControle\\;A\\,B\\\\C');
 
   const emptyIcs = generateIcsContent([], new Date('2026-12-20T10:00:00Z'));
@@ -856,7 +841,7 @@ runTest('ICS, eligibility, and seed demo guarantees: empty ICS safe, control cha
   assert.ok(highPriorityBlocked.score <= 64);
 });
 
-runAsyncTest('Storage errors: surfaces pt-BR error when IndexedDB is unavailable', async () => {
+test('Storage errors: surfaces pt-BR error when IndexedDB is unavailable', async () => {
   const prevIndexedDb = (globalThis as Record<string, unknown>).indexedDB;
   try {
     (globalThis as Record<string, unknown>).indexedDB = undefined;
@@ -869,7 +854,7 @@ runAsyncTest('Storage errors: surfaces pt-BR error when IndexedDB is unavailable
   }
 });
 
-runAsyncTest('Storage quota: saveAllPlanbookData and upsertOpportunity surface QuotaExceededError in pt-BR', async () => {
+test('Storage quota: saveAllPlanbookData and upsertOpportunity surface QuotaExceededError in pt-BR', async () => {
   const prevIndexedDb = (globalThis as Record<string, unknown>).indexedDB;
   const quotaErr = Object.assign(new Error('Quota exceeded'), { name: 'QuotaExceededError' });
 
@@ -946,7 +931,7 @@ runAsyncTest('Storage quota: saveAllPlanbookData and upsertOpportunity surface Q
 });
 
 // 24. FocusTrap helper
-runTest('FocusTrap: getFocusableElements filters disabled, aria-hidden, inert, hidden, visibility collapse, and negative tabindex elements', () => {
+test('FocusTrap: getFocusableElements filters disabled, aria-hidden, inert, hidden, visibility collapse, and negative tabindex elements', () => {
   const elements = [
     { tag: 'button', disabled: false, ariaHidden: null, tabIndexAttr: null, inert: false, inInertAncestor: false, hidden: false, style: { display: 'block', visibility: 'visible' }, rects: [1] },
     { tag: 'button', disabled: true, ariaHidden: null, tabIndexAttr: null, inert: false, inInertAncestor: false, hidden: false, style: { display: 'block', visibility: 'visible' }, rects: [1] },
@@ -989,13 +974,13 @@ runTest('FocusTrap: getFocusableElements filters disabled, aria-hidden, inert, h
 });
 
 // 25. Brazil civil date, stale verification, and search normalization
-runTest('Dates Brazil: getTodayBrazilIso shifts UTC midnight to previous day in America/Sao_Paulo', () => {
+test('Dates Brazil: getTodayBrazilIso shifts UTC midnight to previous day in America/Sao_Paulo', () => {
   // 2026-12-21T01:30:00Z is 2026-12-20 22:30 in America/Sao_Paulo (UTC-3)
   assert.equal(getTodayBrazilIso(new Date('2026-12-21T01:30:00Z')), '2026-12-20');
   assert.equal(getTodayBrazilIso(new Date('2026-12-21T15:00:00Z')), '2026-12-21');
 });
 
-runTest('Stale verification: detects missing, invalid, and dates older than STALE_VERIFICATION_DAYS', () => {
+test('Stale verification: detects missing, invalid, and dates older than STALE_VERIFICATION_DAYS', () => {
   assert.equal(STALE_VERIFICATION_DAYS, 30);
   assert.equal(isStaleVerification('', '2026-12-20'), true);
   assert.equal(isStaleVerification('2026-02-30', '2026-12-20'), true);
@@ -1004,12 +989,12 @@ runTest('Stale verification: detects missing, invalid, and dates older than STAL
   assert.equal(isStaleVerification('2026-12-20', '2026-12-20'), false);
 });
 
-runTest('searchKey: normalizes accents, dashes, case, and repeated spaces', () => {
+test('searchKey: normalizes accents, dashes, case, and repeated spaces', () => {
   assert.equal(searchKey('  Bolsa  Acadêmica — Pós–Graduação  '), 'bolsa academica - pos-graduacao');
 });
 
 // 26. Potential duplicate detection & bounded history helpers
-runTest('Duplicate hints: findSimilarOpportunities detects identical titles, high token overlap, and same domain', () => {
+test('Duplicate hints: findSimilarOpportunities detects identical titles, high token overlap, and same domain', () => {
   const base = createSeedData(new Date('2026-12-20T12:00:00Z')).opportunities;
   const sample: Opportunity = {
     ...base[0],
@@ -1034,7 +1019,7 @@ runTest('Duplicate hints: findSimilarOpportunities detects identical titles, hig
   assert.equal(selfExcluded.length, 0);
 });
 
-runTest('History helpers: appendChangeHistory and appendApplicationHistory prepend and cap entries', () => {
+test('History helpers: appendChangeHistory and appendApplicationHistory prepend and cap entries', () => {
   let changeHist = appendChangeHistory(undefined, 'Criada', '2026-12-20T10:00:00Z', 3);
   changeHist = appendChangeHistory(changeHist, 'Editada', '2026-12-20T11:00:00Z', 3);
   changeHist = appendChangeHistory(changeHist, 'Verificada', '2026-12-20T12:00:00Z', 3);
@@ -1051,7 +1036,7 @@ runTest('History helpers: appendChangeHistory and appendApplicationHistory prepe
 });
 
 // 27. Application stages & progress helpers
-runTest('Applications: exposes 10 current stages, 4 board columns covering all stages, and accurate in-progress status', () => {
+test('Applications: exposes 10 current stages, 4 board columns covering all stages, and accurate in-progress status', () => {
   assert.equal(APPLICATION_STAGE_OPTIONS.length, 10);
   assert.equal(BOARD_COLUMNS.length, 4);
   const covered = new Set(BOARD_COLUMNS.flatMap((c) => c.stages));
@@ -1073,7 +1058,7 @@ runTest('Applications: exposes 10 current stages, 4 board columns covering all s
 });
 
 // 28. Expanded opportunity filters & relevance sort
-runTest('Filters & Sort: supports archivedMode, favorites, tags, search in costs/docs/tags, and relevancia sort', () => {
+test('Filters & Sort: supports archivedMode, favorites, tags, search in costs/docs/tags, and relevancia sort', () => {
   const seed = createSeedData(new Date('2026-12-20T12:00:00Z')).opportunities;
   const oppA: Opportunity = {
     ...seed[0],
@@ -1157,7 +1142,7 @@ runTest('Filters & Sort: supports archivedMode, favorites, tags, search in costs
 });
 
 // 29. Calendar monthly and weekly grids
-runTest('Calendar grids: buildMonthlyCalendarGrid returns 42 cells and buildWeeklyCalendarDays returns 7 Sun-Sat cells', () => {
+test('Calendar grids: buildMonthlyCalendarGrid returns 42 cells and buildWeeklyCalendarDays returns 7 Sun-Sat cells', () => {
   const monthCells = buildMonthlyCalendarGrid(2026, 11, '2026-12-20'); // Dec 2026
   assert.equal(monthCells.length, 42);
   assert.equal(monthCells.filter((c) => c.inCurrentMonth).length, 31);
@@ -1172,7 +1157,7 @@ runTest('Calendar grids: buildMonthlyCalendarGrid returns 42 cells and buildWeek
 });
 
 // 30. Safe CSV export & benefit template presets
-runTest('CSV export: escapes RFC 4180 delimiters and neutralizes spreadsheet formula injection', () => {
+test('CSV export: escapes RFC 4180 delimiters and neutralizes spreadsheet formula injection', () => {
   assert.equal(escapeCsvCell('=CMD|"/C calc"!A0'), '"\'=CMD|""/C calc""!A0"');
   assert.equal(escapeCsvCell('+1+1'), "'+1+1");
   assert.equal(escapeCsvCell('-100'), "'-100");
@@ -1194,7 +1179,7 @@ runTest('CSV export: escapes RFC 4180 delimiters and neutralizes spreadsheet for
   assert.ok(appCsv.includes('Tarefas concluídas'));
 });
 
-runTest('Benefit presets: includes required 5 educational programs without claiming active status', () => {
+test('Benefit presets: includes required 5 educational programs without claiming active status', () => {
   const titles = BENEFIT_TEMPLATE_PRESETS.map((p) => p.title.toLowerCase());
   assert.equal(BENEFIT_TEMPLATE_PRESETS.length, 5);
   assert.ok(titles.some((t) => t.includes('github education')));
@@ -1209,7 +1194,7 @@ runTest('Benefit presets: includes required 5 educational programs without claim
 });
 
 // 31. Backup round-trip preserves new optional fields and clamps invalid values
-runTest('Backup round-trip: preserves extended fields and clamps competency progress', () => {
+test('Backup round-trip: preserves extended fields and clamps competency progress', () => {
   const seed = createSeedData(new Date('2026-12-20T12:00:00Z'));
   const extended: PlanbookData = {
     ...seed,
@@ -1272,7 +1257,7 @@ runTest('Backup round-trip: preserves extended fields and clamps competency prog
 });
 
 // 32. Opportunity distribution chart aggregation
-runTest('Distribution chart: groups active opportunities by stage (including legacy stages) and eligibility status', () => {
+test('Distribution chart: groups active opportunities by stage (including legacy stages) and eligibility status', () => {
   const seed = createSeedData(new Date('2026-12-20T12:00:00Z'));
   const base = seed.opportunities[0];
   const makeOpp = (id: string, status: 'confirmado' | 'desconhecido' | 'incompativel', archived = false): Opportunity => ({
@@ -1309,7 +1294,7 @@ runTest('Distribution chart: groups active opportunities by stage (including leg
 });
 
 // 33. Exact stageBucket filtering
-runTest('Filters: stageBucket filters opportunities by exact linked application stage', () => {
+test('Filters: stageBucket filters opportunities by exact linked application stage', () => {
   const seed = createSeedData(new Date('2026-12-20T12:00:00Z'));
   const base = seed.opportunities[0];
   const opps: Opportunity[] = [
@@ -1359,7 +1344,7 @@ runTest('Filters: stageBucket filters opportunities by exact linked application 
 });
 
 // 34. Soft backup reminder helper
-runTest('Backup reminder: handles empty records, never backed up, recent, overdue, and snooze', () => {
+test('Backup reminder: handles empty records, never backed up, recent, overdue, and snooze', () => {
   const now = new Date('2026-12-20T12:00:00Z');
   assert.equal(evaluateBackupReminder(null, null, 0, now).show, false);
   assert.equal(evaluateBackupReminder(null, null, 3, now).neverBackedUp, true);
@@ -1372,7 +1357,7 @@ runTest('Backup reminder: handles empty records, never backed up, recent, overdu
 });
 
 // 35. Stage progression & board column drop mapping
-runTest('Applications flow: advances legacy and modern stages accurately and returns null on terminal stages', () => {
+test('Applications flow: advances legacy and modern stages accurately and returns null on terminal stages', () => {
   assert.equal(getNextApplicationStage('triagem'), 'preparacao');
   assert.equal(getNextApplicationStage('interesse'), 'preparacao');
   assert.equal(getNextApplicationStage('preparacao'), 'documentacao_pendente');
@@ -1393,7 +1378,7 @@ runTest('Applications flow: advances legacy and modern stages accurately and ret
 });
 
 // 36. Pending required criteria filter
-runTest('Eligibility helpers: getPendingRequiredCriteria returns only non-confirmed required criteria', () => {
+test('Eligibility helpers: getPendingRequiredCriteria returns only non-confirmed required criteria', () => {
   const pending = getPendingRequiredCriteria([
     { id: 'c1', label: 'Confirmado obrig.', required: true, status: 'confirmado', evidence: 'ok' },
     { id: 'c2', label: 'Desconhecido obrig.', required: true, status: 'desconhecido', evidence: '' },
@@ -1404,7 +1389,7 @@ runTest('Eligibility helpers: getPendingRequiredCriteria returns only non-confir
 });
 
 // 37. Opportunity summary text formatting
-runTest('Summary text: formats key fields and official link cleanly', () => {
+test('Summary text: formats key fields and official link cleanly', () => {
   const seed = createSeedData(new Date('2026-12-20T12:00:00Z'));
   const opp = seed.opportunities[0];
   const text = formatOpportunitySummaryText(opp, seed.profile, '2026-12-20');
@@ -1415,7 +1400,7 @@ runTest('Summary text: formats key fields and official link cleanly', () => {
 });
 
 // 38. Non-destructive backup diff preview
-runTest('Backup diff preview: computes added titles, skipped URLs, and profile changes without mutating current data', () => {
+test('Backup diff preview: computes added titles, skipped URLs, and profile changes without mutating current data', () => {
   const seed = createSeedData(new Date('2026-12-20T12:00:00Z'));
   const before = JSON.stringify(seed);
   const incoming = buildBackupPayload({
@@ -1461,7 +1446,7 @@ runTest('Backup diff preview: computes added titles, skipped URLs, and profile c
 });
 
 // 39. Competency target dates in calendar & ICS
-runTest('Calendar & ICS: includes competency target dates with COMPETENCIA category and linked opp fallback', () => {
+test('Calendar & ICS: includes competency target dates with COMPETENCIA category and linked opp fallback', () => {
   const seed = createSeedData(new Date('2026-12-20T12:00:00Z'));
   const targetOpp = seed.opportunities[0];
   const compWithDate = {
@@ -1498,7 +1483,7 @@ runTest('Calendar & ICS: includes competency target dates with COMPETENCIA categ
 });
 
 // 40. Weekly Markdown summary export
-runTest('Weekly summary Markdown: includes KPIs, upcoming deadlines, top priorities, apps, and open competency gaps', () => {
+test('Weekly summary Markdown: includes KPIs, upcoming deadlines, top priorities, apps, and open competency gaps', () => {
   const seed = createSeedData(new Date('2026-12-20T12:00:00Z'));
   const withGoal: PlanbookData = {
     ...seed,
@@ -1538,7 +1523,7 @@ runTest('Weekly summary Markdown: includes KPIs, upcoming deadlines, top priorit
 });
 
 // 41. Priority weight presets
-runTest('Weight presets: every preset sums to exactly 100% and has unique id', () => {
+test('Weight presets: every preset sums to exactly 100% and has unique id', () => {
   assert.ok(PRIORITY_WEIGHT_PRESETS.length >= 4);
   const ids = new Set<string>();
   for (const preset of PRIORITY_WEIGHT_PRESETS) {
@@ -1551,7 +1536,7 @@ runTest('Weight presets: every preset sums to exactly 100% and has unique id', (
 });
 
 // 42. Duplicate opportunity pair detector
-runTest('Duplicate pairs: detects same URL, identical title, and similar items without duplicating pairs or including archived by default', () => {
+test('Duplicate pairs: detects same URL, identical title, and similar items without duplicating pairs or including archived by default', () => {
   const seed = createSeedData(new Date('2026-12-20T12:00:00Z'));
   const base = seed.opportunities[0];
   const opps: Opportunity[] = [
@@ -1604,14 +1589,14 @@ runTest('Duplicate pairs: detects same URL, identical title, and similar items w
 });
 
 // 43. Tag normalizer
-runTest('normalizeTagInput: trims, removes leading hashes, collapses spaces, and caps length', () => {
+test('normalizeTagInput: trims, removes leading hashes, collapses spaces, and caps length', () => {
   assert.equal(normalizeTagInput('  ##bolsa   remota  '), 'bolsa remota');
   assert.equal(normalizeTagInput('   '), '');
   assert.equal(normalizeTagInput('a'.repeat(80)).length, 40);
 });
 
 // 44. Competency filter & sort
-runTest('filterAndSortCompetencies: filters by status, level, and accent-insensitive query, and sorts by targetDate/progress/name', () => {
+test('filterAndSortCompetencies: filters by status, level, and accent-insensitive query, and sorts by targetDate/progress/name', () => {
   const comps = [
     {
       id: 'c1',
@@ -1671,12 +1656,12 @@ runTest('filterAndSortCompetencies: filters by status, level, and accent-insensi
   );
 });
 
-runTest('Theme color: resolveThemeColor returns true black for dark and neutral light for light', () => {
+test('Theme color: resolveThemeColor returns true black for dark and neutral light for light', () => {
   assert.equal(resolveThemeColor('dark'), '#000000');
   assert.equal(resolveThemeColor('light'), '#F4F7FB');
 });
 
-runAsyncTest('Storage integrity: loadPlanbookData deep-merges partial persisted profile weights with defaults', async () => {
+test('Storage integrity: loadPlanbookData deep-merges partial persisted profile weights with defaults', async () => {
   const prevIndexedDb = (globalThis as Record<string, unknown>).indexedDB;
   const mockDb: Record<string, unknown> = {
     objectStoreNames: { contains: () => true },
@@ -1759,7 +1744,7 @@ runAsyncTest('Storage integrity: loadPlanbookData deep-merges partial persisted 
 // Reusable Documents & Conversion Funnel
 // ============================================================================
 
-runTest('Workflows: criteria templates create unknown criteria and skip existing duplicates', () => {
+test('Workflows: criteria templates create unknown criteria and skip existing duplicates', () => {
   assert.ok(CRITERIA_TEMPLATE_PRESETS.length >= 4);
   const firstPreset = CRITERIA_TEMPLATE_PRESETS[0];
   const created = buildCriteriaFromTemplate(firstPreset.id);
@@ -1774,7 +1759,7 @@ runTest('Workflows: criteria templates create unknown criteria and skip existing
   assert.deepEqual(buildCriteriaFromTemplate('inexistente'), []);
 });
 
-runTest('Workflows: cloneCriteriaForDuplicate preserves labels/required and resets status to desconhecido', () => {
+test('Workflows: cloneCriteriaForDuplicate preserves labels/required and resets status to desconhecido', () => {
   const cloned = cloneCriteriaForDuplicate([
     {
       id: 'c-orig-1',
@@ -1805,7 +1790,7 @@ runTest('Workflows: cloneCriteriaForDuplicate preserves labels/required and rese
   assert.equal(cloned[1].status, 'desconhecido');
 });
 
-runTest('Workflows: searchGlobalPlanbook searches actions, routes, opportunities, apps, tasks and competencies', () => {
+test('Workflows: searchGlobalPlanbook searches actions, routes, opportunities, apps, tasks and competencies', () => {
   const seed = createSeedData(new Date('2026-12-20T12:00:00Z'));
 
   // Empty query surfaces quick actions and routes
@@ -1851,7 +1836,7 @@ runTest('Workflows: searchGlobalPlanbook searches actions, routes, opportunities
   }
 });
 
-runTest('Workflows: buildWeeklyReviewSummary collects critical deadlines, unknown criteria, stale verifications, tasks and open competencies', () => {
+test('Workflows: buildWeeklyReviewSummary collects critical deadlines, unknown criteria, stale verifications, tasks and open competencies', () => {
   const seed = createSeedData(new Date('2026-12-20T12:00:00Z'));
   const summary = buildWeeklyReviewSummary(
     seed.opportunities,
@@ -1879,7 +1864,7 @@ runTest('Workflows: buildWeeklyReviewSummary collects critical deadlines, unknow
   assert.equal(emptySummary.totalPendingCount, 0);
 });
 
-runTest('Workflows: reusable standard documents merge text and tasks without duplicates', () => {
+test('Workflows: reusable standard documents merge text and tasks without duplicates', () => {
   assert.ok(STANDARD_DOCUMENT_PRESETS.length >= 6);
 
   const mergedText = mergeDocumentsIntoText(
@@ -1903,7 +1888,7 @@ runTest('Workflows: reusable standard documents merge text and tasks without dup
   assert.equal(createdTasks[0].done, false);
 });
 
-runTest('Workflows: buildApplicationConversionFunnel counts historical progression and separates discarded apps', () => {
+test('Workflows: buildApplicationConversionFunnel counts historical progression and separates discarded apps', () => {
   const seed = createSeedData(new Date('2026-12-20T12:00:00Z'));
   const baseApp = seed.applications[0];
   const funnel = buildApplicationConversionFunnel([
@@ -1950,7 +1935,7 @@ runTest('Workflows: buildApplicationConversionFunnel counts historical progressi
   assert.equal(funnel.approvalRatePct, 33);
 });
 
-runTest('P04 Sync: hasVersionConflict detects stale edits, deleted records, and duplicate IDs', () => {
+test('P04 Sync: hasVersionConflict detects stale edits, deleted records, and duplicate IDs', () => {
   assert.equal(hasVersionConflict('2026-12-20T10:00:00Z', undefined), false);
   assert.equal(hasVersionConflict(null, null), false);
   assert.equal(hasVersionConflict('2026-12-20T10:00:00Z', null), true);
@@ -1959,7 +1944,7 @@ runTest('P04 Sync: hasVersionConflict detects stale edits, deleted records, and 
   assert.equal(hasVersionConflict(null, '2026-12-20T10:00:00Z'), true);
 });
 
-runTest('V3.2 Multi-tab Restore: mergeConcurrentLocalState preserves concurrent additions and edits from another tab', () => {
+test('V3.2 Multi-tab Restore: mergeConcurrentLocalState preserves concurrent additions and edits from another tab', () => {
   const base = createSeedData(new Date('2026-12-20T12:00:00Z'));
   const concurrentAdded = {
     ...base.opportunities[0],
@@ -1999,7 +1984,7 @@ runTest('V3.2 Multi-tab Restore: mergeConcurrentLocalState preserves concurrent 
   );
 });
 
-runTest('P02 SavedFilters: validates names, creates/updates/duplicates, matches, and sanitizes corrupt data', () => {
+test('P02 SavedFilters: validates names, creates/updates/duplicates, matches, and sanitizes corrupt data', () => {
   const baseFilters = {
     group: 'academico' as const,
     eligibility: 'desconhecido' as const,
@@ -2058,7 +2043,7 @@ runTest('P02 SavedFilters: validates names, creates/updates/duplicates, matches,
   assert.equal(sanitizeSavedFilter({ id: '', name: 'No ID' }), null);
 });
 
-runTest('P05 Markdown Export: escapes pipes/newlines and handles empty list safely', () => {
+test('P05 Markdown Export: escapes pipes/newlines and handles empty list safely', () => {
   const empty = generateOpportunitiesMarkdown([], '2026-12-20');
   assert.ok(empty.includes('_Nenhuma oportunidade selecionada para exportação._'));
 
@@ -2075,19 +2060,9 @@ runTest('P05 Markdown Export: escapes pipes/newlines and handles empty list safe
   assert.ok(md.includes(`Fonte oficial:** ${tricky.url}`));
 });
 
-
-(async () => {
-  for (const t of asyncTests) {
-    try {
-      await t.fn();
-      console.log(`PASS: ${t.name}`);
-    } catch (err) {
-      console.error(`FAIL: ${t.name}`);
-      console.error(err);
-      process.exitCode = 1;
-    }
-  }
-  if (!process.exitCode) {
-    console.log('ALL DOMAIN TESTS PASSED');
-  }
-})();
+test('URL comparison preserves internal slashes and strips long trailing runs', () => {
+  const raw = 'https://www.example.org/path//item' + '/'.repeat(16000) + '?utm_source=campaign';
+  assert.equal(normalizeUrl(raw), 'https://example.org/path//item');
+  assert.equal(extractDomainLabel(raw), 'example.org/path//item');
+  assert.equal(extractDomainLabel('https://example.org////'), 'example.org');
+});

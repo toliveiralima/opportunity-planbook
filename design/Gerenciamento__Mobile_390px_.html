@@ -267,6 +267,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <div id="mobile-capture-modal" hidden class="fixed inset-0 z-50 bg-brand-ink/50 flex items-end justify-center p-gutter-sm" role="dialog" aria-modal="true" aria-labelledby="mob-cap-title">
     <div class="w-full max-w-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-md flex flex-col gap-gutter-sm">
       <h2 id="mob-cap-title" class="font-headline text-headline-sm">Capturar link</h2>
+      <label for="mob-url-input" class="sr-only">URL da oportunidade</label>
       <input id="mob-url-input" type="url" placeholder="https://exemplo.org/edital" class="w-full min-h-[44px] px-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest font-mono text-mono-sm">
       <div class="flex items-center justify-end gap-gutter-sm">
         <button type="button" onclick="closeMobileCapture()" class="min-h-[44px] px-gutter-md rounded border border-light-outline-variant font-label text-label-md">Cancelar</button>

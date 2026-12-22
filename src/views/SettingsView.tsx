@@ -73,7 +73,9 @@ export function SettingsView({
   useEffect(() => {
     let active = true;
     estimateLocalStorage().then((est) => {
-      if (active && est) setStorageEstimate(est);
+      if (active) setStorageEstimate(est ?? null);
+    }).catch(() => {
+      if (active) setStorageEstimate(null);
     });
     return () => {
       active = false;
