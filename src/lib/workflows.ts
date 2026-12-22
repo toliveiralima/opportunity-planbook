@@ -1,3 +1,4 @@
+import { randomSuffix } from './randomSuffix';
 import type {
   ApplicationItem,
   ApplicationStage,
@@ -169,7 +170,7 @@ export function buildCriteriaFromTemplate(
     if (existingKeys.has(key)) return;
     existingKeys.add(key);
     created.push({
-      id: `crit-tpl-${stamp}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+      id: `crit-tpl-${stamp}-${idx}-${randomSuffix()}`,
       label: item.label,
       required: item.required,
       status: 'desconhecido',
@@ -184,7 +185,7 @@ export function cloneCriteriaForDuplicate(
 ): EligibilityCriterion[] {
   const stamp = Date.now();
   return criteria.map((c, idx) => ({
-    id: `crit-dup-${stamp}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+    id: `crit-dup-${stamp}-${idx}-${randomSuffix()}`,
     label: c.label,
     required: c.required,
     status: 'desconhecido',
@@ -656,7 +657,7 @@ export function buildTasksFromDocuments(
     if (seen.has(searchKey(label)) || seen.has(searchKey(clean))) return;
     seen.add(searchKey(label));
     created.push({
-      id: `doc-task-${stamp}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+      id: `doc-task-${stamp}-${idx}-${randomSuffix()}`,
       label,
       done: false,
       category: 'documentacao',

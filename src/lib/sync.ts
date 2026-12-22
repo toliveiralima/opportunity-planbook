@@ -1,3 +1,4 @@
+import { randomSuffix } from './randomSuffix';
 import type { PlanbookData } from '../types';
 
 export type SyncStoreName = 'opportunities' | 'applications' | 'competencies' | 'profile' | 'all';
@@ -13,7 +14,7 @@ export interface PlanbookSyncMessage {
 const CHANNEL_NAME = 'opportunity_planbook_sync_v1';
 const STORAGE_PING_KEY = 'op_sync_ping_v1';
 
-const TAB_ID = `tab-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+const TAB_ID = `tab-${Date.now().toString(36)}-${randomSuffix()}`;
 
 /**
  * Pure persistence conflict check: returns true when the stored record
@@ -106,13 +107,13 @@ function getSendChannel(): BroadcastChannel | null {
  * Sends a lightweight invalidation ping to other open tabs via BroadcastChannel
  * with a localStorage fallback for browsers without BroadcastChannel support.
  */
-export function broadcastPlanbookSync(store: SyncStoreName, id?: string, reason?: string): void {
-  const payload: PlanbookSyncMessage = {
+export function broadcastPlanbookSync(store: SyncStoreName, _id?: string, _reason?: string): void {
+  // Receivers reload IndexedDB. Never persist record IDs or user-entered fields in pings.
+  const payload = {
     tabId: TAB_ID,
     store,
-    id,
     at: new Date().toISOString(),
-    reason,
+    nonce: randomSuffix(),
   };
 
   const ch = getSendChannel();
@@ -126,7 +127,7 @@ export function broadcastPlanbookSync(store: SyncStoreName, id?: string, reason?
 
   if (typeof localStorage !== 'undefined') {
     try {
-      localStorage.setItem(STORAGE_PING_KEY, JSON.stringify({ ...payload, nonce: Math.random() }));
+      localStorage.setItem(STORAGE_PING_KEY, JSON.stringify(payload));
     } catch {
       // Ignore quota/privacy errors on non-critical ping.
     }
@@ -139,18 +140,19 @@ export function subscribePlanbookSync(handler: (msg: PlanbookSyncMessage) => voi
 
   const deliver = (raw: unknown) => {
     if (!raw || typeof raw !== 'object') return;
-    const msg = raw as Partial<PlanbookSyncMessage>;
+    const msg = raw as Partial<PlanbookSyncMessage> & { nonce?: unknown };
+    if (typeof msg.tabId !== 'string' || typeof msg.at !== 'string') return;
+
     if (msg.tabId === TAB_ID) return;
-    if (typeof msg.store !== 'string' || typeof msg.at !== 'string') return;
-    const dedupeKey = `${msg.tabId}:${msg.store}:${msg.id || ''}:${msg.at}`;
+    if (typeof msg.store !== 'string' || !Number.isFinite(Date.parse(msg.at))) return;
+    if (!['opportunities', 'applications', 'competencies', 'profile', 'all'].includes(msg.store)) return;
+    const dedupeKey = `${msg.tabId}:${msg.store}:${typeof msg.nonce === 'string' ? msg.nonce : msg.at}`;
     if (dedupeKey === lastSeenAt) return;
     lastSeenAt = dedupeKey;
     handler({
       tabId: msg.tabId || 'other',
       store: msg.store as SyncStoreName,
-      id: msg.id,
       at: msg.at,
-      reason: msg.reason,
     });
   };
 

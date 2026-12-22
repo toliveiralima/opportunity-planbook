@@ -1,3 +1,4 @@
+import { randomSuffix } from '../lib/randomSuffix';
 import { useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, ExternalLink, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import type {
@@ -285,7 +286,7 @@ export function CompetenciesView({
     setErrors([]);
 
     const saved: Competency = {
-      id: editing?.id || `comp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: editing?.id || `comp-${Date.now()}-${randomSuffix()}`,
       name: name.trim(),
       status,
       level,

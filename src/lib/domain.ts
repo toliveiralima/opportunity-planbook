@@ -1,3 +1,4 @@
+import { randomSuffix } from './randomSuffix';
 import type {
   ApplicationHistoryEntry,
   ApplicationItem,
@@ -1435,7 +1436,7 @@ export function validateAndMergeBackup(
             const critId =
               candidateCid && !seenCritIds.has(candidateCid)
                 ? candidateCid
-                : `crit-${Date.now()}-${i}-${idx}-${Math.random().toString(36).slice(2, 5)}`;
+                : `crit-${Date.now()}-${i}-${idx}-${randomSuffix()}`;
             seenCritIds.add(critId);
             return {
               id: critId,
@@ -1452,7 +1453,7 @@ export function validateAndMergeBackup(
           })
       : [
           {
-            id: `crit-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
+            id: `crit-${Date.now()}-${i}-${randomSuffix()}`,
             label: 'Verificação inicial de elegibilidade',
             required: true,
             status: 'desconhecido',
@@ -1463,7 +1464,7 @@ export function validateAndMergeBackup(
     const resolvedId =
       rawId && !usedOppIds.has(rawId)
         ? rawId
-        : `opp-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`;
+        : `opp-${Date.now()}-${i}-${randomSuffix()}`;
     usedOppIds.add(resolvedId);
     if (rawId && rawId !== resolvedId) {
       oppIdRemap.set(rawId, resolvedId);
@@ -1566,7 +1567,7 @@ export function validateAndMergeBackup(
       const resolvedAppId =
         rawId && !usedAppIds.has(rawId)
           ? rawId
-          : `app-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`;
+          : `app-${Date.now()}-${i}-${randomSuffix()}`;
       usedAppIds.add(resolvedAppId);
 
       const seenTaskIds = new Set<string>();
@@ -1648,7 +1649,7 @@ export function validateAndMergeBackup(
       const resolvedCompId =
         rawId && !usedCompIds.has(rawId)
           ? rawId
-          : `comp-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`;
+          : `comp-${Date.now()}-${i}-${randomSuffix()}`;
       usedCompIds.add(resolvedCompId);
 
       const rawEvidenceUrl = cleanText(c.evidenceUrl, '', 2048);

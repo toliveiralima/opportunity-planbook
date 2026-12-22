@@ -1,3 +1,4 @@
+import { randomSuffix } from './lib/randomSuffix';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, RotateCcw, X } from 'lucide-react';
 import type {
@@ -518,7 +519,7 @@ export default function App() {
   const handleResolveConflictSaveCopy = useCallback(async () => {
     if (!conflictState) return;
     const nowIso = new Date().toISOString();
-    const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const suffix = `${Date.now()}-${randomSuffix()}`;
     try {
       await reloadSilentlyFromDb();
       if (conflictState.storeName === 'opportunities') {
@@ -906,7 +907,7 @@ export default function App() {
     const nowIso = new Date().toISOString();
     const domain = extractDomainLabel(trimmed);
     const newOpp: Opportunity = {
-      id: `opp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      id: `opp-${Date.now()}-${randomSuffix()}`,
       title: `Link capturado — ${domain}`,
       group: 'academico',
       url: trimmed,
@@ -1510,7 +1511,7 @@ export default function App() {
     }
     const nowIso = new Date().toISOString();
     const newApp: ApplicationItem = {
-      id: `app-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: `app-${Date.now()}-${randomSuffix()}`,
       opportunityId: opp.id,
       title: opp.title,
       sourceLabel: opp.sourceLabel,
@@ -1683,7 +1684,7 @@ export default function App() {
       ...app,
       tasks: [
         ...app.tasks,
-        { id: `t-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`, label, done: false, dueDate },
+        { id: `t-${Date.now()}-${randomSuffix()}`, label, done: false, dueDate },
       ],
       updatedAt: new Date().toISOString(),
     };

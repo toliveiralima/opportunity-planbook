@@ -1,3 +1,4 @@
+import { randomSuffix } from '../lib/randomSuffix';
 import { useEffect, useRef, useState } from 'react';
 import {
   Archive,
@@ -191,7 +192,7 @@ export function OpportunityDrawer({
     if (!label) return;
     const nowIso = new Date().toISOString();
     const newItem: EligibilityCriterion = {
-      id: `crit-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: `crit-${Date.now()}-${randomSuffix()}`,
       label,
       required: newCritRequired,
       status: newCritStatus,

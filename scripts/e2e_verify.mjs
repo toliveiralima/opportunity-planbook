@@ -11,6 +11,7 @@
 import cp from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
+import { previewFiles } from './previewFiles.mjs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -62,7 +63,7 @@ function resolveChromeBinary() {
   for (const root of [path.join(os.homedir(), '.cache', 'ms-playwright'), '/ms-playwright']) {
     if (!fs.existsSync(root)) continue;
     try {
-      const entries = fs.readdirSync(root).sort().reverse();
+      const entries = fs.readdirSync(root).sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
       for (const entry of entries) {
         for (const rel of [
           path.join(entry, 'chrome-headless-shell-linux64', 'chrome-headless-shell'),
@@ -81,12 +82,10 @@ function resolveChromeBinary() {
   throw new Error('Chromium/Chrome não encontrado. Defina CHROME_BIN ou instale Chromium no ambiente.');
 }
 
+const resolvePreview = previewFiles(distDir);
 const server = http.createServer((req, res) => {
   const rawPath = (req.url || '/').split('?')[0];
-  let filePath = path.join(distDir, rawPath === '/' ? 'index.html' : rawPath);
-  if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-    filePath = path.join(distDir, 'index.html');
-  }
+  const filePath = resolvePreview(req.url);
   const ext = path.extname(filePath).toLowerCase();
   res.writeHead(200, {
     'Content-Type': MIME[ext] || 'application/octet-stream',
@@ -105,7 +104,6 @@ const chrome = cp.spawn(
   chromeBin,
   [
     '--headless=new',
-    '--no-sandbox',
     '--disable-gpu',
     '--disable-dev-shm-usage',
     '--remote-debugging-port=0',

@@ -234,7 +234,8 @@ function bootSwInIsolatedVm(swCode: string, origin = 'https://planbook.exemplo.l
   };
 
   const wrapped = `${swCode}\n;globalThis.__swMeta = { cacheName: CACHE_NAME, precacheUrls: PRECACHE_URLS };`;
-  const context = vm.createContext(sandbox);
+  // Test only: load the locally generated worker, never user-provided source.
+  const context = vm.createContext(sandbox, { codeGeneration: { strings: false, wasm: false } });
   vm.runInContext(wrapped, context, { filename: 'sw.js' });
 
   return {

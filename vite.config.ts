@@ -1,7 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
-import {Script} from 'node:vm';
+import { execFileSync } from 'node:child_process';
 import path from 'path';
 import {defineConfig} from 'vite';
 import {emitProductionPwaArtifacts} from './src/lib/pwaBuild.ts';
@@ -19,7 +19,10 @@ function verifyOfflineOutput(distDir: string): void {
   };
   readRequired('index.html');
   const worker = readRequired('sw.js');
-  new Script(worker, {filename: path.join(distDir, 'sw.js')});
+  execFileSync(process.execPath, ['--check', '--input-type=commonjs'], {
+    input: worker,
+    timeout: 10000,
+  });
 }
 
 export default defineConfig(() => {

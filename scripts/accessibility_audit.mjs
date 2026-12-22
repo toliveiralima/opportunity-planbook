@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { previewFiles } from './previewFiles.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import cp from 'node:child_process';
@@ -6,11 +7,9 @@ import os from 'node:os';
 
 const distDir = path.resolve('dist');
 
+const resolvePreview = previewFiles(distDir);
 const server = http.createServer((req, res) => {
-  let filePath = path.join(distDir, req.url === '/' ? 'index.html' : req.url?.split('?')[0] || 'index.html');
-  if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-    filePath = path.join(distDir, 'index.html');
-  }
+  const filePath = resolvePreview(req.url);
   const ext = path.extname(filePath);
   const map = {
     '.html': 'text/html; charset=utf-8',
@@ -59,7 +58,7 @@ function resolveChromeBinary() {
   for (const root of searchRoots) {
     if (!fs.existsSync(root)) continue;
     try {
-      const entries = fs.readdirSync(root).sort().reverse();
+      const entries = fs.readdirSync(root).sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
       for (const entry of entries) {
         for (const rel of [
           path.join(entry, 'chrome-headless-shell-linux64', 'chrome-headless-shell'),
@@ -85,8 +84,6 @@ const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cdp-a11y-'));
 
 const chrome = cp.spawn(chromeBin, [
   '--headless=new',
-  '--no-sandbox',
-  '--disable-setuid-sandbox',
   '--remote-debugging-port=0',
   `--user-data-dir=${userDataDir}`,
   'about:blank',

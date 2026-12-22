@@ -1,3 +1,4 @@
+import { randomSuffix } from '../src/lib/randomSuffix';
 import assert from 'node:assert/strict';
 import {
   addDaysIso,
@@ -103,6 +104,12 @@ function runAsyncTest(name: string, fn: () => Promise<void>) {
 }
 
 // 1. Dates
+runTest('Generated local identifiers have a fixed-width random suffix', () => {
+  const first = randomSuffix();
+  assert.match(first, /^[a-f0-9]{24}$/);
+  assert.notEqual(first, randomSuffix());
+});
+
 runTest('Dates: validates real calendar dates and rejects invalid ones', () => {
   assert.equal(isValidIsoDate('2026-12-25'), true);
   assert.equal(isValidIsoDate('2024-02-29'), true); // leap year
