@@ -193,62 +193,52 @@ export async function loadPlanbookData(): Promise<PlanbookData> {
   };
 }
 
-export async function saveAllPlanbookData(data: PlanbookData): Promise<void> {
+// Queue work synchronously. Request callbacks must abort on exceptions too,
+// otherwise IndexedDB may commit earlier writes in the same transaction.
+async function writeTransaction(
+  stores: string | string[],
+  failure: string,
+  cancellation: string,
+  queue: (tx: IDBTransaction, abort: (error: unknown) => void) => void,
+): Promise<void> {
   const db = await openDb();
   await new Promise<void>((resolve, reject) => {
-    const storeNames = [
-      STORES.opportunities,
-      STORES.applications,
-      STORES.competencies,
-      STORES.meta,
-    ];
-    const tx = db.transaction(storeNames, 'readwrite');
-    const oppStore = tx.objectStore(STORES.opportunities);
-    const appStore = tx.objectStore(STORES.applications);
-    const compStore = tx.objectStore(STORES.competencies);
-    const metaStore = tx.objectStore(STORES.meta);
-
-    let settled = false;
-    const fail = (err: unknown, fallback: string) => {
-      if (settled) return;
-      settled = true;
-      reject(formatStorageError(err, fallback));
-    };
-
-    // A synchronous put() failure must also roll back the preceding clear() calls.
-    try {
-      oppStore.clear();
-      for (const item of data.opportunities) oppStore.put(item);
-
-      appStore.clear();
-      for (const item of data.applications) appStore.put(item);
-
-      compStore.clear();
-      for (const item of data.competencies) compStore.put(item);
-
-      metaStore.put({ key: 'profile', value: data.profile });
-      metaStore.put({ key: 'initialized', value: true });
-    } catch (error) {
+    const tx = db.transaction(stores, 'readwrite');
+    const abort = (error: unknown) => {
       try {
         tx.abort();
       } catch {
-        // Transaction may already be inactive.
+        // The transaction may already be inactive.
       }
-      fail(error, 'Falha ao gravar backup completo no IndexedDB.');
-      return;
-    }
-
-    tx.oncomplete = () => {
-      if (!settled) {
-        settled = true;
-        resolve();
-      }
+      reject(formatStorageError(error, failure));
     };
-    tx.onerror = () =>
-      fail(tx.error, 'Falha ao gravar backup completo no IndexedDB.');
-    tx.onabort = () =>
-      fail(tx.error, 'Gravação local cancelada para preservar integridade.');
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(formatStorageError(tx.error, failure));
+    tx.onabort = () => reject(formatStorageError(tx.error, cancellation));
+    try {
+      queue(tx, abort);
+    } catch (error) {
+      abort(error);
+    }
   });
+}
+
+export async function saveAllPlanbookData(data: PlanbookData): Promise<void> {
+  await writeTransaction(
+    [STORES.opportunities, STORES.applications, STORES.competencies, STORES.meta],
+    'Falha ao gravar backup completo no IndexedDB.',
+    'Gravação local cancelada para preservar integridade.',
+    (tx) => {
+      for (const name of [STORES.opportunities, STORES.applications, STORES.competencies]) {
+        const store = tx.objectStore(name);
+        store.clear();
+        for (const item of data[name]) store.put(item);
+      }
+      const meta = tx.objectStore(STORES.meta);
+      meta.put({ key: 'profile', value: data.profile });
+      meta.put({ key: 'initialized', value: true });
+    },
+  );
 }
 
 async function upsertRecordChecked<T extends { id: string; updatedAt: string }>(
@@ -257,69 +247,32 @@ async function upsertRecordChecked<T extends { id: string; updatedAt: string }>(
   expectedUpdatedAt: string | null | undefined,
   options?: { force?: boolean },
 ): Promise<void> {
-  const db = await openDb();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(storeName, 'readwrite');
-    const store = tx.objectStore(storeName);
-    let settled = false;
-    const fail = (err: unknown) => {
-      if (settled) return;
-      settled = true;
-      reject(
-        err instanceof RecordConflictError
-          ? err
-          : formatStorageError(err, `Erro ao validar e gravar registro local em ${storeName}.`),
-      );
-    };
-
-    if (options?.force || expectedUpdatedAt === undefined) {
-      try {
+  await writeTransaction(
+    storeName,
+    `Erro ao validar e gravar registro local em ${storeName}.`,
+    'Transação local abortada.',
+    (tx, abort) => {
+      const store = tx.objectStore(storeName);
+      if (options?.force || expectedUpdatedAt === undefined) {
         store.put(record);
-      } catch (err) {
-        try {
-          tx.abort();
-        } catch {
-          // ignore
-        }
-        fail(err);
         return;
       }
-    } else {
-      const getReq = store.get(record.id);
-      getReq.onerror = () => fail(getReq.error);
-      getReq.onsuccess = () => {
-        const existing = (getReq.result as T | undefined) || null;
-        if (hasVersionConflict(existing?.updatedAt ?? null, expectedUpdatedAt)) {
-          try {
-            tx.abort();
-          } catch {
-            // ignore
-          }
-          fail(new RecordConflictError(storeName, record.id, record, existing));
-          return;
-        }
+      const request = store.get(record.id);
+      request.onerror = () => abort(request.error);
+      request.onsuccess = () => {
         try {
-          store.put(record);
-        } catch (err) {
-          try {
-            tx.abort();
-          } catch {
-            // ignore
+          const existing = (request.result as T | undefined) ?? null;
+          if (hasVersionConflict(existing?.updatedAt ?? null, expectedUpdatedAt)) {
+            abort(new RecordConflictError(storeName, record.id, record, existing));
+            return;
           }
-          fail(err);
+          store.put(record);
+        } catch (error) {
+          abort(error);
         }
       };
-    }
-
-    tx.oncomplete = () => {
-      if (!settled) {
-        settled = true;
-        resolve();
-      }
-    };
-    tx.onerror = () => fail(tx.error);
-    tx.onabort = () => fail(tx.error || new Error('Transação local abortada.'));
-  });
+    },
+  );
 }
 
 export async function upsertOpportunity(opp: Opportunity): Promise<void> {
@@ -334,39 +287,21 @@ export async function upsertOpportunityChecked(
   await upsertRecordChecked(STORES.opportunities, opp, expectedUpdatedAt, options);
 }
 
+function writeOpportunityBatch(
+  queue: (store: IDBObjectStore, abort: (error: unknown) => void) => void,
+): Promise<void> {
+  return writeTransaction(
+    STORES.opportunities,
+    'Falha ao atualizar oportunidades em lote no IndexedDB.',
+    'Atualização em lote abortada.',
+    (tx, abort) => queue(tx.objectStore(STORES.opportunities), abort),
+  );
+}
+
 export async function bulkUpsertOpportunities(opps: Opportunity[]): Promise<void> {
   if (opps.length === 0) return;
-  const db = await openDb();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORES.opportunities, 'readwrite');
-    const store = tx.objectStore(STORES.opportunities);
-    let settled = false;
-    const fail = (err: unknown) => {
-      if (settled) return;
-      settled = true;
-      reject(formatStorageError(err, 'Falha ao atualizar oportunidades em lote no IndexedDB.'));
-    };
-    try {
-      for (const opp of opps) {
-        store.put(opp);
-      }
-    } catch (err) {
-      try {
-        tx.abort();
-      } catch {
-        // ignore
-      }
-      fail(err);
-      return;
-    }
-    tx.oncomplete = () => {
-      if (!settled) {
-        settled = true;
-        resolve();
-      }
-    };
-    tx.onerror = () => fail(tx.error);
-    tx.onabort = () => fail(tx.error || new Error('Atualização em lote abortada.'));
+  await writeOpportunityBatch((store) => {
+    for (const opp of opps) store.put(opp);
   });
 }
 
@@ -380,21 +315,11 @@ export async function bulkPatchOpportunities(
   patchFn: (current: Opportunity) => Opportunity | null,
 ): Promise<Opportunity[]> {
   if (ids.length === 0) return [];
-  const db = await openDb();
-  return new Promise<Opportunity[]>((resolve, reject) => {
-    const tx = db.transaction(STORES.opportunities, 'readwrite');
-    const store = tx.objectStore(STORES.opportunities);
-    const updated: Opportunity[] = [];
-    let settled = false;
-    const fail = (err: unknown) => {
-      if (settled) return;
-      settled = true;
-      reject(formatStorageError(err, 'Falha ao atualizar oportunidades em lote no IndexedDB.'));
-    };
-
+  const updated: Opportunity[] = [];
+  await writeOpportunityBatch((store, abort) => {
     for (const id of ids) {
       const req = store.get(id);
-      req.onerror = () => fail(req.error);
+      req.onerror = () => abort(req.error);
       req.onsuccess = () => {
         const current = req.result as Opportunity | undefined;
         if (!current) return;
@@ -404,26 +329,13 @@ export async function bulkPatchOpportunities(
             store.put(next);
             updated.push(next);
           }
-        } catch (err) {
-          try {
-            tx.abort();
-          } catch {
-            // ignore
-          }
-          fail(err);
+        } catch (error) {
+          abort(error);
         }
       };
     }
-
-    tx.oncomplete = () => {
-      if (!settled) {
-        settled = true;
-        resolve(updated);
-      }
-    };
-    tx.onerror = () => fail(tx.error);
-    tx.onabort = () => fail(tx.error || new Error('Atualização em lote abortada.'));
   });
+  return updated;
 }
 
 export async function removeOpportunity(id: string): Promise<void> {
@@ -436,42 +348,16 @@ async function writeOpportunityCascade(
   cancellation: string,
   write: (opportunities: IDBObjectStore, applications: IDBObjectStore) => void,
 ): Promise<void> {
-  const db = await openDb();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(
-      [STORES.opportunities, STORES.applications, STORES.competencies],
-      'readwrite',
-    );
-    const oppStore = tx.objectStore(STORES.opportunities);
-    const appStore = tx.objectStore(STORES.applications);
-    const compStore = tx.objectStore(STORES.competencies);
-    let settled = false;
-    const fail = (err: unknown) => {
-      if (settled) return;
-      settled = true;
-      reject(formatStorageError(err, failure));
-    };
-    try {
-      write(oppStore, appStore);
+  await writeTransaction(
+    [STORES.opportunities, STORES.applications, STORES.competencies],
+    failure,
+    cancellation,
+    (tx) => {
+      write(tx.objectStore(STORES.opportunities), tx.objectStore(STORES.applications));
+      const compStore = tx.objectStore(STORES.competencies);
       for (const comp of competencies) compStore.put(comp);
-    } catch (err) {
-      try {
-        tx.abort();
-      } catch {
-        // ignore
-      }
-      fail(err);
-      return;
-    }
-    tx.oncomplete = () => {
-      if (!settled) {
-        settled = true;
-        resolve();
-      }
-    };
-    tx.onerror = () => fail(tx.error);
-    tx.onabort = () => fail(tx.error || new Error(cancellation));
-  });
+    },
+  );
 }
 
 export async function deleteOpportunityCascade(
