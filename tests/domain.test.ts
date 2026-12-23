@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   addDaysIso,
   appendApplicationHistory,
+  replaceExistingApplication,
   appendChangeHistory,
   APPLICATION_STAGE_LABELS,
   APPLICATION_STAGE_OPTIONS,
@@ -2108,4 +2109,19 @@ test('URL comparison preserves internal slashes and strips long trailing runs', 
   assert.equal(normalizeUrl(raw), 'https://example.org/path//item');
   assert.equal(extractDomainLabel(raw), 'example.org/path//item');
   assert.equal(extractDomainLabel('https://example.org////'), 'example.org');
+});
+
+test('Saved application replaces only its own row without restoring a removed record', () => {
+  const seed = createSeedData(new Date('2026-12-20T12:00:00Z'));
+  const original = seed.applications[0];
+  const other = { ...original, id: 'another-application' };
+  const saved = { ...original, tasks: [] };
+  const data = { ...seed, applications: [other, original] };
+  const result = replaceExistingApplication(data, saved);
+  assert.equal(result.applications[0], other);
+  assert.equal(result.applications[1], saved);
+  assert.equal(data.applications[1], original);
+  assert.equal(result.opportunities, data.opportunities);
+  const removed = { ...data, applications: [other] };
+  assert.deepEqual(replaceExistingApplication(removed, saved), removed);
 });
