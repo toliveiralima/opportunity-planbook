@@ -37,6 +37,7 @@ import {
 import { broadcastPlanbookSync, mergeConcurrentLocalState, subscribePlanbookSync } from './lib/sync';
 import {
   appendApplicationHistory,
+  replaceExistingApplication,
   appendChangeHistory,
   APPLICATION_STAGE_LABELS,
   evaluateBackupReminder,
@@ -1531,6 +1532,11 @@ export default function App() {
       });
   };
 
+  const applySavedApplication = (saved: ApplicationItem, reason: string) => {
+    setData((prev) => (prev ? replaceExistingApplication(prev, saved) : prev));
+    broadcastPlanbookSync('applications', saved.id, reason);
+  };
+
   const handleMoveStage = (appId: string, stage: ApplicationStage) => {
     if (!data) return;
     const app = data.applications.find((a) => a.id === appId);
@@ -1557,15 +1563,7 @@ export default function App() {
       };
       upsertApplicationChecked(reverted, updated.updatedAt)
         .then(() => {
-          setData((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  applications: prev.applications.map((a) => (a.id === appId ? reverted : a)),
-                }
-              : prev,
-          );
-          broadcastPlanbookSync('applications', appId, 'undo-stage');
+          applySavedApplication(reverted, 'undo-stage');
           notify('Mudança de etapa desfeita.');
         })
         .catch((err) => {
@@ -1579,15 +1577,7 @@ export default function App() {
 
     upsertApplicationChecked(updated, app.updatedAt)
       .then(() => {
-        setData((prev) =>
-          prev
-            ? {
-                ...prev,
-                applications: prev.applications.map((a) => (a.id === appId ? updated : a)),
-              }
-            : prev,
-        );
-        broadcastPlanbookSync('applications', appId, 'move-stage');
+        applySavedApplication(updated, 'move-stage');
         if ((stage === 'submetida' || stage === 'enviada') && elig?.status === 'desconhecido') {
           notify('Atenção: há critério obrigatório Desconhecido pendente.', undoStage);
         } else {
@@ -1613,15 +1603,7 @@ export default function App() {
 
     upsertApplicationChecked(updated, app.updatedAt)
       .then(() => {
-        setData((prev) =>
-          prev
-            ? {
-                ...prev,
-                applications: prev.applications.map((a) => (a.id === appId ? updated : a)),
-              }
-            : prev,
-        );
-        broadcastPlanbookSync('applications', appId, 'toggle-task');
+        applySavedApplication(updated, 'toggle-task');
         notify(toggled?.done ? 'Tarefa marcada como concluída.' : 'Tarefa reaberta.', () => {
           const revertedApp: ApplicationItem = {
             ...updated,
@@ -1632,15 +1614,7 @@ export default function App() {
           };
           upsertApplicationChecked(revertedApp, updated.updatedAt)
             .then(() => {
-              setData((prev) =>
-                prev
-                  ? {
-                      ...prev,
-                      applications: prev.applications.map((a) => (a.id === appId ? revertedApp : a)),
-                    }
-                  : prev,
-              );
-              broadcastPlanbookSync('applications', appId, 'undo-task');
+              applySavedApplication(revertedApp, 'undo-task');
               notify('Alteração na tarefa desfeita.');
             })
             .catch((err) => {
@@ -1675,15 +1649,7 @@ export default function App() {
     };
     upsertApplicationChecked(updated, app.updatedAt)
       .then(() => {
-        setData((prev) =>
-          prev
-            ? {
-                ...prev,
-                applications: prev.applications.map((a) => (a.id === appId ? updated : a)),
-              }
-            : prev,
-        );
-        broadcastPlanbookSync('applications', appId, 'add-task');
+        applySavedApplication(updated, 'add-task');
         notify('Tarefa adicionada ao checklist.');
       })
       .catch((err) => {
@@ -1708,15 +1674,7 @@ export default function App() {
     };
     upsertApplicationChecked(updated, app.updatedAt)
       .then(() => {
-        setData((prev) =>
-          prev
-            ? {
-                ...prev,
-                applications: prev.applications.map((a) => (a.id === appId ? updated : a)),
-              }
-            : prev,
-        );
-        broadcastPlanbookSync('applications', appId, 'delete-task');
+        applySavedApplication(updated, 'delete-task');
         if (removedTask) {
           notify('Tarefa removida.', () => {
             const nextTasks = [...updated.tasks];
@@ -1724,15 +1682,7 @@ export default function App() {
             const restoredApp = { ...updated, tasks: nextTasks, updatedAt: new Date().toISOString() };
             upsertApplicationChecked(restoredApp, updated.updatedAt)
               .then(() => {
-                setData((prev) =>
-                  prev
-                    ? {
-                        ...prev,
-                        applications: prev.applications.map((a) => (a.id === appId ? restoredApp : a)),
-                      }
-                    : prev,
-                );
-                broadcastPlanbookSync('applications', appId, 'restore-task');
+                applySavedApplication(restoredApp, 'restore-task');
                 notify('Tarefa restaurada.');
               })
               .catch((err) => {

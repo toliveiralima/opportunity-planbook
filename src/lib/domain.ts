@@ -2336,3 +2336,10 @@ export function filterAndSortCompetencies(
     return a.name.localeCompare(b.name, 'pt-BR');
   });
 }
+
+export function replaceExistingApplication(data: PlanbookData, saved: ApplicationItem): PlanbookData {
+  return {
+    ...data,
+    applications: data.applications.map((item) => (item.id === saved.id ? saved : item)),
+  };
+}
