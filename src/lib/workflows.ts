@@ -348,22 +348,29 @@ export function searchGlobalPlanbook(params: {
   const { query, opportunities, applications, competencies, limit = 18 } = params;
   const q = searchKey(query);
 
+  function toOpportunitySearchItem(opp: Opportunity): GlobalSearchItem {
+    let subtitle = `${GROUP_LABELS[opp.group]} · ${opp.sourceLabel}`;
+    if (!q) {
+      subtitle += ` · Prazo ${formatDateBr(opp.deadline)}`;
+    } else if (opp.deadline) {
+      subtitle += ` · ${formatDateBr(opp.deadline)}`;
+    }
+    return {
+      id: `opp-${opp.id}`,
+      kind: 'opportunity',
+      title: opp.title,
+      subtitle,
+      badge: opp.archived ? 'Arquivada' : ELIGIBILITY_LABELS[evaluateEligibility(opp.criteria).status],
+      opportunityId: opp.id,
+    };
+  }
+
   if (!q) {
     // Empty query shows top quick actions + top routes + up to 4 recent active opportunities
     const activeOpps: GlobalSearchItem[] = opportunities
       .filter((o) => !o.archived)
       .slice(0, 4)
-      .map((o) => {
-        const elig = evaluateEligibility(o.criteria);
-        return {
-          id: `opp-${o.id}`,
-          kind: 'opportunity',
-          title: o.title,
-          subtitle: `${GROUP_LABELS[o.group]} · ${o.sourceLabel} · Prazo ${formatDateBr(o.deadline)}`,
-          badge: ELIGIBILITY_LABELS[elig.status],
-          opportunityId: o.id,
-        };
-      });
+      .map(toOpportunitySearchItem);
     return [
       ...STATIC_ACTIONS.map(({ keywords: _k, ...item }) => item),
       ...activeOpps,
@@ -394,17 +401,9 @@ export function searchGlobalPlanbook(params: {
     ].join(' ');
     const score = scoreMatch(q, opp.title, secondary);
     if (score > 0) {
-      const elig = evaluateEligibility(opp.criteria);
       scored.push({
         score: score + (opp.archived ? 0 : 12),
-        item: {
-          id: `opp-${opp.id}`,
-          kind: 'opportunity',
-          title: opp.title,
-          subtitle: `${GROUP_LABELS[opp.group]} · ${opp.sourceLabel}${opp.deadline ? ` · ${formatDateBr(opp.deadline)}` : ''}`,
-          badge: opp.archived ? 'Arquivada' : ELIGIBILITY_LABELS[elig.status],
-          opportunityId: opp.id,
-        },
+        item: toOpportunitySearchItem(opp),
       });
     }
   }

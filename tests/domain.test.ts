@@ -1790,6 +1790,49 @@ test('Workflows: cloneCriteriaForDuplicate preserves labels/required and resets 
   assert.equal(cloned[1].status, 'desconhecido');
 });
 
+function searchFixture(): Opportunity[] {
+  const base = createSeedData(new Date('2026-12-20T12:00:00Z')).opportunities[0];
+  return ['Alfa', 'Zeta', 'Água', 'Beta', 'Delta', 'Gama', 'Céu'].map((name, i) => ({
+    ...base,
+    id: name,
+    title: 'Quasar ' + name,
+    group: 'academico',
+    sourceLabel: 'Edital',
+    criteria: [],
+    archived: i === 0 || i === 3,
+    deadline: i % 2 === 0 ? '2027-01-05' : '',
+  }));
+}
+
+test('Busca vazia mostra as quatro primeiras ativas em ordem, com prazo mesmo sem data', () => {
+  const items = searchGlobalPlanbook({
+    query: '  ', opportunities: searchFixture(), applications: [], competencies: [], limit: 100,
+  });
+  const active = items.filter((item) => item.kind === 'opportunity');
+  assert.deepEqual(active.map((item) => item.opportunityId), ['Zeta', 'Água', 'Delta', 'Gama']);
+  assert.equal(active[0].subtitle, 'Acadêmico · Edital · Prazo Data não definida');
+  assert.equal(active[1].subtitle, 'Acadêmico · Edital · Prazo 05/01/2027');
+  assert.ok(active.every((item) => item.badge === 'Desconhecido'));
+  assert.ok(items.every((item) => !('keywords' in item)));
+});
+
+test('Busca por termo prioriza ativas no empate, ordena em pt-BR e omite datas ausentes', () => {
+  const input = { query: 'quasar', opportunities: searchFixture(), applications: [], competencies: [] };
+  const items = searchGlobalPlanbook(input);
+  assert.deepEqual(items.map((item) => item.opportunityId), [
+    'Água', 'Céu', 'Delta', 'Gama', 'Zeta', 'Alfa', 'Beta',
+  ]);
+  const dated = 'Acadêmico · Edital · 05/01/2027';
+  assert.equal(items[0].subtitle, dated);
+  assert.equal(items[0].badge, 'Desconhecido');
+  assert.equal(items[4].subtitle, 'Acadêmico · Edital');
+  assert.equal(items[5].subtitle, dated);
+  assert.equal(items[5].badge, 'Arquivada');
+  assert.equal(items[6].subtitle, 'Acadêmico · Edital');
+  assert.equal(items[6].badge, 'Arquivada');
+  assert.deepEqual(searchGlobalPlanbook({ ...input, limit: 2 }), items.slice(0, 2));
+});
+
 test('Workflows: searchGlobalPlanbook searches actions, routes, opportunities, apps, tasks and competencies', () => {
   const seed = createSeedData(new Date('2026-12-20T12:00:00Z'));
 
