@@ -48,6 +48,7 @@ import { generateApplicationsCsv } from '../lib/exports';
 import { DeadlineBadge, EligibilityBadge } from '../components/StatusBadge';
 import { ErrorSummary } from '../components/ErrorSummary';
 import { ThemeToggleButton } from '../components/ThemeToggleButton';
+import { UnsavedChangesBanner } from '../components/UnsavedChangesBanner';
 import { useFocusTrap } from '../lib/useFocusTrap';
 import {
   buildApplicationConversionFunnel,
@@ -1310,32 +1311,15 @@ export function ApplicationsView({
               </button>
             </div>
             {confirmDiscardEdit && (
-              <div
-                role="alert"
-                className="rounded border border-light-warning/50 dark:border-dark-warning/60 bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container p-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold"
-              >
-                <span>Há alterações não salvas nesta candidatura. Descartar?</span>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDiscardEdit(false)}
-                    className="min-h-[36px] px-3 rounded border border-current/30"
-                  >
-                    Continuar editando
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setConfirmDiscardEdit(false);
-                      setEditingApp(null);
-                      restoreFocus();
-                    }}
-                    className="min-h-[36px] px-3 rounded bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error"
-                  >
-                    Descartar
-                  </button>
-                </div>
-              </div>
+              <UnsavedChangesBanner
+                message="Há alterações não salvas nesta candidatura. Descartar?"
+                onContinue={() => setConfirmDiscardEdit(false)}
+                onDiscard={() => {
+                  setConfirmDiscardEdit(false);
+                  setEditingApp(null);
+                  restoreFocus();
+                }}
+              />
             )}
             <ErrorSummary
               errors={editErrors}
