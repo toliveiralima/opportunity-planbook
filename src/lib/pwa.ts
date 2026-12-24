@@ -22,8 +22,7 @@ export interface WebAppManifest {
 }
 
 /**
- * Native Web App Manifest configuration.
- * `icons` is intentionally kept empty until official approved icon PNGs exist.
+ * Native Web App Manifest configuration with the approved official icon (A4).
  */
 export const APP_MANIFEST_CONFIG: WebAppManifest = {
   id: '/',
@@ -37,7 +36,14 @@ export const APP_MANIFEST_CONFIG: WebAppManifest = {
   display: 'standalone',
   theme_color: '#000000',
   background_color: '#000000',
-  icons: [],
+  icons: [
+    {
+      src: '/icon.svg',
+      sizes: 'any',
+      type: 'image/svg+xml',
+      purpose: 'any maskable',
+    },
+  ],
 };
 
 export function buildManifestJson(): string {

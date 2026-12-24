@@ -467,7 +467,7 @@ async function verifySwExecutionInVm(
   }
 }
 
-test('Manifest & Brand: generates valid pt-BR Web App Manifest with empty official icons and no invented icons', () => {
+test('Manifest & Brand: generates valid pt-BR Web App Manifest with official approved icon', () => {
   const raw = buildManifestJson();
   const parsed = JSON.parse(raw) as typeof APP_MANIFEST_CONFIG;
 
@@ -478,15 +478,17 @@ test('Manifest & Brand: generates valid pt-BR Web App Manifest with empty offici
   assert.equal(parsed.scope, '/');
   assert.equal(parsed.display, 'standalone');
   assert.equal(parsed.lang, 'pt-BR');
-  assert.deepEqual(parsed.icons, []);
+  assert.deepEqual(parsed.icons, [
+    { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' },
+  ]);
 
   const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf-8');
   assert.ok(indexHtml.includes('<link rel="manifest" href="/manifest.webmanifest" />'));
-  assert.ok(!/rel=["'](?:icon|shortcut icon|apple-touch-icon)["']/i.test(indexHtml));
+  assert.ok(indexHtml.includes('<link rel="icon" type="image/svg+xml" href="/icon.svg" />'));
 
   const brandMark = fs.readFileSync(path.resolve(process.cwd(), 'src/components/BrandMark.tsx'), 'utf-8');
-  assert.ok(brandMark.includes('data-brand-slot'));
-  assert.ok(!brandMark.includes('<svg'));
+  assert.ok(brandMark.includes('data-brand-slot="official"'));
+  assert.ok(brandMark.includes('/icon.svg'));
 });
 
 test('Precache & Versioning: hashes all own assets including lazy chunks and changes version on content change', () => {
@@ -625,11 +627,13 @@ test('VM Execution (Real dist/sw.js): validates emitted manifest.webmanifest and
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as typeof APP_MANIFEST_CONFIG;
   assert.equal(manifest.name, 'Opportunity Planbook');
   assert.equal(manifest.short_name, 'Planbook');
-  assert.deepEqual(manifest.icons, []);
+  assert.deepEqual(manifest.icons, [
+    { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' },
+  ]);
 
   const distHtml = fs.readFileSync(path.join(distDir, 'index.html'), 'utf-8');
   assert.ok(distHtml.includes('<link rel="manifest" href="/manifest.webmanifest"'));
-  assert.ok(!/rel=["'](?:icon|shortcut icon|apple-touch-icon)["']/i.test(distHtml));
+  assert.ok(distHtml.includes('href="/icon.svg"'));
 
   const swCode = fs.readFileSync(swPath, 'utf-8');
   assert.ok(swCode.includes('CACHE_NAME = "op-planbook-'));
