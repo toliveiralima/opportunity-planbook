@@ -1034,238 +1034,164 @@ export default function App() {
     );
   };
 
-  const handleBulkUpdateFavorite = (ids: string[], favorite: boolean) => {
+  const mergeOpportunities = (updated: Opportunity[]) => {
+    const updatedMap = new Map(updated.map((u) => [u.id, u]));
+    setData((prev) =>
+      prev
+        ? {
+            ...prev,
+            opportunities: prev.opportunities.map((o) => updatedMap.get(o.id) || o),
+          }
+        : prev,
+    );
+  };
+
+  const applyBulkOpportunityPatch = (
+    ids: string[],
+    config: {
+      shouldUpdate: (opp: Opportunity) => boolean;
+      emptyMessage: string;
+      patch: (current: Opportunity, nowIso: string) => Opportunity | null;
+      revert: (current: Opportunity, orig: Opportunity, undoIso: string) => Opportunity;
+      syncTag: string;
+      errorMessage: string;
+      successMessage: (count: number) => string;
+      undoMessage: string;
+      undoErrorMessage: string;
+    },
+  ) => {
     if (!data || ids.length === 0) return;
     const idSet = new Set(ids);
     const snapshot = new Map<string, Opportunity>();
     const nowIso = new Date().toISOString();
     const targetIds: string[] = [];
     for (const opp of data.opportunities) {
-      if (!idSet.has(opp.id) || Boolean(opp.favorite) === favorite) continue;
+      if (!idSet.has(opp.id) || !config.shouldUpdate(opp)) continue;
       snapshot.set(opp.id, opp);
       targetIds.push(opp.id);
     }
     if (targetIds.length === 0) {
-      notify(
-        favorite
-          ? 'As oportunidades selecionadas já estão nas favoritas.'
-          : 'Nenhuma oportunidade selecionada estava marcada como favorita.',
-      );
+      notify(config.emptyMessage);
       return;
     }
-    bulkPatchOpportunities(targetIds, (current) => {
-      if (Boolean(current.favorite) === favorite) return null;
-      return {
-        ...current,
-        favorite: favorite || undefined,
-        updatedAt: nowIso,
-      };
-    })
+    bulkPatchOpportunities(targetIds, (current) => config.patch(current, nowIso))
       .then((patched) => {
         if (patched.length === 0) return;
-        const patchedMap = new Map(patched.map((u) => [u.id, u]));
-        setData((prev) =>
-          prev
-            ? {
-                ...prev,
-                opportunities: prev.opportunities.map((o) => patchedMap.get(o.id) || o),
-              }
-            : prev,
-        );
-        broadcastPlanbookSync('opportunities', undefined, 'bulk-favorite');
+        mergeOpportunities(patched);
+        broadcastPlanbookSync('opportunities', undefined, config.syncTag);
       })
-      .catch((err) =>
-        notifyStorageError(err, 'Falha ao atualizar favoritas em lote no IndexedDB.'),
-      );
-    const count = targetIds.length;
-    notify(
-      favorite
-        ? `${count} ${count === 1 ? 'oportunidade adicionada' : 'oportunidades adicionadas'} às favoritas.`
-        : `${count} ${count === 1 ? 'oportunidade removida' : 'oportunidades removidas'} das favoritas.`,
-      () => {
-        const undoIso = new Date().toISOString();
-        bulkPatchOpportunities(targetIds, (current) => {
-          const orig = snapshot.get(current.id);
-          if (!orig) return null;
-          return { ...current, favorite: orig.favorite, updatedAt: undoIso };
+      .catch((err) => notifyStorageError(err, config.errorMessage));
+    notify(config.successMessage(targetIds.length), () => {
+      const undoIso = new Date().toISOString();
+      bulkPatchOpportunities(targetIds, (current) => {
+        const orig = snapshot.get(current.id);
+        if (!orig) return null;
+        return config.revert(current, orig, undoIso);
+      })
+        .then((reverted) => {
+          mergeOpportunities(reverted);
+          broadcastPlanbookSync('opportunities', undefined, `${config.syncTag}-undo`);
+          notify(config.undoMessage);
         })
-          .then((reverted) => {
-            const revertedMap = new Map(reverted.map((u) => [u.id, u]));
-            setData((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    opportunities: prev.opportunities.map((o) => revertedMap.get(o.id) || o),
-                  }
-                : prev,
-            );
-            broadcastPlanbookSync('opportunities', undefined, 'bulk-favorite-undo');
-            notify('Alteração de favoritas em lote desfeita.');
-          })
-          .catch((err) => notifyStorageError(err, 'Falha ao desfazer favoritas em lote.'));
+        .catch((err) => notifyStorageError(err, config.undoErrorMessage));
+    });
+  };
+
+  const handleBulkUpdateFavorite = (ids: string[], favorite: boolean) => {
+    applyBulkOpportunityPatch(ids, {
+      shouldUpdate: (opp) => Boolean(opp.favorite) !== favorite,
+      emptyMessage: favorite
+        ? 'As oportunidades selecionadas já estão nas favoritas.'
+        : 'Nenhuma oportunidade selecionada estava marcada como favorita.',
+      patch: (current, nowIso) => {
+        if (Boolean(current.favorite) === favorite) return null;
+        return { ...current, favorite: favorite || undefined, updatedAt: nowIso };
       },
-    );
+      revert: (current, orig, undoIso) => ({
+        ...current,
+        favorite: orig.favorite,
+        updatedAt: undoIso,
+      }),
+      syncTag: 'bulk-favorite',
+      errorMessage: 'Falha ao atualizar favoritas em lote no IndexedDB.',
+      successMessage: (count) =>
+        favorite
+          ? `${count} ${count === 1 ? 'oportunidade adicionada' : 'oportunidades adicionadas'} às favoritas.`
+          : `${count} ${count === 1 ? 'oportunidade removida' : 'oportunidades removidas'} das favoritas.`,
+      undoMessage: 'Alteração de favoritas em lote desfeita.',
+      undoErrorMessage: 'Falha ao desfazer favoritas em lote.',
+    });
   };
 
   const handleBulkUpdateArchive = (ids: string[], archived: boolean) => {
-    if (!data || ids.length === 0) return;
-    const idSet = new Set(ids);
-    const snapshot = new Map<string, Opportunity>();
-    const nowIso = new Date().toISOString();
-    const targetIds: string[] = [];
-    for (const opp of data.opportunities) {
-      if (!idSet.has(opp.id) || Boolean(opp.archived) === archived) continue;
-      snapshot.set(opp.id, opp);
-      targetIds.push(opp.id);
-    }
-    if (targetIds.length === 0) {
-      notify(
-        archived
-          ? 'As oportunidades selecionadas já estão arquivadas.'
-          : 'Nenhuma oportunidade selecionada está arquivada.',
-      );
-      return;
-    }
-    bulkPatchOpportunities(targetIds, (current) => {
-      if (Boolean(current.archived) === archived) return null;
-      return {
-        ...current,
-        archived: archived || undefined,
-        changeHistory: appendChangeHistory(
-          current.changeHistory,
-          archived ? 'Arquivada em lote.' : 'Reativada em lote.',
-          nowIso,
-        ),
-        updatedAt: nowIso,
-      };
-    })
-      .then((patched) => {
-        if (patched.length === 0) return;
-        const patchedMap = new Map(patched.map((u) => [u.id, u]));
-        setData((prev) =>
-          prev
-            ? {
-                ...prev,
-                opportunities: prev.opportunities.map((o) => patchedMap.get(o.id) || o),
-              }
-            : prev,
-        );
-        broadcastPlanbookSync('opportunities', undefined, 'bulk-archive');
-      })
-      .catch((err) =>
-        notifyStorageError(err, 'Falha ao arquivar/reativar em lote no IndexedDB.'),
-      );
-    const count = targetIds.length;
-    notify(
-      archived
-        ? `${count} ${count === 1 ? 'oportunidade arquivada' : 'oportunidades arquivadas'} (preservadas localmente).`
-        : `${count} ${count === 1 ? 'oportunidade reativada' : 'oportunidades reativadas'}.`,
-      () => {
-        const undoIso = new Date().toISOString();
-        bulkPatchOpportunities(targetIds, (current) => {
-          const orig = snapshot.get(current.id);
-          if (!orig) return null;
-          return {
-            ...current,
-            archived: orig.archived,
-            changeHistory: orig.changeHistory,
-            updatedAt: undoIso,
-          };
-        })
-          .then((reverted) => {
-            const revertedMap = new Map(reverted.map((u) => [u.id, u]));
-            setData((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    opportunities: prev.opportunities.map((o) => revertedMap.get(o.id) || o),
-                  }
-                : prev,
-            );
-            broadcastPlanbookSync('opportunities', undefined, 'bulk-archive-undo');
-            notify('Arquivamento em lote desfeito.');
-          })
-          .catch((err) => notifyStorageError(err, 'Falha ao desfazer arquivamento em lote.'));
+    applyBulkOpportunityPatch(ids, {
+      shouldUpdate: (opp) => Boolean(opp.archived) !== archived,
+      emptyMessage: archived
+        ? 'As oportunidades selecionadas já estão arquivadas.'
+        : 'Nenhuma oportunidade selecionada está arquivada.',
+      patch: (current, nowIso) => {
+        if (Boolean(current.archived) === archived) return null;
+        return {
+          ...current,
+          archived: archived || undefined,
+          changeHistory: appendChangeHistory(
+            current.changeHistory,
+            archived ? 'Arquivada em lote.' : 'Reativada em lote.',
+            nowIso,
+          ),
+          updatedAt: nowIso,
+        };
       },
-    );
+      revert: (current, orig, undoIso) => ({
+        ...current,
+        archived: orig.archived,
+        changeHistory: orig.changeHistory,
+        updatedAt: undoIso,
+      }),
+      syncTag: 'bulk-archive',
+      errorMessage: 'Falha ao arquivar/reativar em lote no IndexedDB.',
+      successMessage: (count) =>
+        archived
+          ? `${count} ${count === 1 ? 'oportunidade arquivada' : 'oportunidades arquivadas'} (preservadas localmente).`
+          : `${count} ${count === 1 ? 'oportunidade reativada' : 'oportunidades reativadas'}.`,
+      undoMessage: 'Arquivamento em lote desfeito.',
+      undoErrorMessage: 'Falha ao desfazer arquivamento em lote.',
+    });
   };
 
   const handleBulkAddTag = (ids: string[], rawTag: string) => {
-    if (!data || ids.length === 0) return;
     const tag = normalizeTagInput(rawTag);
     if (!tag) return;
-    const idSet = new Set(ids);
     const lowerTag = tag.toLowerCase();
-    const snapshot = new Map<string, Opportunity>();
-    const nowIso = new Date().toISOString();
-    const targetIds: string[] = [];
-    for (const opp of data.opportunities) {
-      if (!idSet.has(opp.id)) continue;
-      const existingTags = opp.tags || [];
-      if (existingTags.some((t) => t.trim().toLowerCase() === lowerTag)) continue;
-      snapshot.set(opp.id, opp);
-      targetIds.push(opp.id);
-    }
-    if (targetIds.length === 0) {
-      notify(`Todas as oportunidades selecionadas já possuem a etiqueta #${tag}.`);
-      return;
-    }
-    bulkPatchOpportunities(targetIds, (current) => {
-      const existingTags = current.tags || [];
-      if (existingTags.some((t) => t.trim().toLowerCase() === lowerTag)) return null;
-      return {
-        ...current,
-        tags: [...existingTags, tag],
-        changeHistory: appendChangeHistory(current.changeHistory, `Etiqueta #${tag} aplicada em lote.`, nowIso),
-        updatedAt: nowIso,
-      };
-    })
-      .then((patched) => {
-        if (patched.length === 0) return;
-        const patchedMap = new Map(patched.map((u) => [u.id, u]));
-        setData((prev) =>
-          prev
-            ? {
-                ...prev,
-                opportunities: prev.opportunities.map((o) => patchedMap.get(o.id) || o),
-              }
-            : prev,
-        );
-        broadcastPlanbookSync('opportunities', undefined, 'bulk-tag');
-      })
-      .catch((err) =>
-        notifyStorageError(err, 'Falha ao aplicar etiqueta em lote no IndexedDB.'),
-      );
-    const count = targetIds.length;
-    notify(
-      `Etiqueta #${tag} aplicada em ${count} ${count === 1 ? 'oportunidade' : 'oportunidades'}.`,
-      () => {
-        const undoIso = new Date().toISOString();
-        bulkPatchOpportunities(targetIds, (current) => {
-          const orig = snapshot.get(current.id);
-          if (!orig) return null;
-          return {
-            ...current,
-            tags: (current.tags || []).filter((t) => t.trim().toLowerCase() !== lowerTag),
-            updatedAt: undoIso,
-          };
-        })
-          .then((reverted) => {
-            const revertedMap = new Map(reverted.map((u) => [u.id, u]));
-            setData((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    opportunities: prev.opportunities.map((o) => revertedMap.get(o.id) || o),
-                  }
-                : prev,
-            );
-            broadcastPlanbookSync('opportunities', undefined, 'bulk-tag-undo');
-            notify('Aplicação de etiqueta em lote desfeita.');
-          })
-          .catch((err) => notifyStorageError(err, 'Falha ao desfazer etiquetas em lote.'));
+    applyBulkOpportunityPatch(ids, {
+      shouldUpdate: (opp) => !(opp.tags || []).some((t) => t.trim().toLowerCase() === lowerTag),
+      emptyMessage: `Todas as oportunidades selecionadas já possuem a etiqueta #${tag}.`,
+      patch: (current, nowIso) => {
+        const existingTags = current.tags || [];
+        if (existingTags.some((t) => t.trim().toLowerCase() === lowerTag)) return null;
+        return {
+          ...current,
+          tags: [...existingTags, tag],
+          changeHistory: appendChangeHistory(
+            current.changeHistory,
+            `Etiqueta #${tag} aplicada em lote.`,
+            nowIso,
+          ),
+          updatedAt: nowIso,
+        };
       },
-    );
+      revert: (current, _orig, undoIso) => ({
+        ...current,
+        tags: (current.tags || []).filter((t) => t.trim().toLowerCase() !== lowerTag),
+        updatedAt: undoIso,
+      }),
+      syncTag: 'bulk-tag',
+      errorMessage: 'Falha ao aplicar etiqueta em lote no IndexedDB.',
+      successMessage: (count) =>
+        `Etiqueta #${tag} aplicada em ${count} ${count === 1 ? 'oportunidade' : 'oportunidades'}.`,
+      undoMessage: 'Aplicação de etiqueta em lote desfeita.',
+      undoErrorMessage: 'Falha ao desfazer etiquetas em lote.',
+    });
   };
 
   const handleRecordBackup = useCallback(() => {
