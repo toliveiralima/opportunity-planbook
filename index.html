@@ -17,11 +17,12 @@
     <meta name="twitter:description" content="Organize oportunidades acadêmicas, de carreira e benefícios localmente com critérios por evidência, candidaturas e backup JSON." />
     <meta name="theme-color" content="#F4F7FB" data-op-theme-color="true" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <script>
       (function () {
         try {
-          var pref = localStorage.getItem('op_theme_pref_v1') || 'system';
+          var pref = localStorage.getItem('op_theme_pref_v1') || 'light';
           var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
           var isDark = pref === 'dark' || (pref === 'system' && prefersDark);
           var meta = document.querySelector('meta[name="theme-color"][data-op-theme-color="true"]');

@@ -350,7 +350,7 @@ export default function App() {
     try {
       const loaded = await loadPlanbookData();
       const storedPref = readStoredThemePref();
-      const resolvedPref: ThemePreference = storedPref || loaded.profile.theme || 'system';
+      const resolvedPref: ThemePreference = storedPref || loaded.profile.theme || 'light';
       const syncedProfile = { ...loaded.profile, theme: resolvedPref };
       setData({ ...loaded, profile: syncedProfile });
       applyThemeClass(resolvedPref);
@@ -373,7 +373,7 @@ export default function App() {
     if (typeof window === 'undefined' || !window.matchMedia) return;
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const handleChange = () => {
-      const currentPref = data?.profile.theme || readStoredThemePref() || 'system';
+      const currentPref = data?.profile.theme || readStoredThemePref() || 'light';
       if (currentPref === 'system') {
         applyThemeClass('system');
       }
@@ -411,7 +411,7 @@ export default function App() {
     try {
       const loaded = await loadPlanbookData();
       const storedPref = readStoredThemePref();
-      const resolvedPref: ThemePreference = storedPref || loaded.profile.theme || 'system';
+      const resolvedPref: ThemePreference = storedPref || loaded.profile.theme || 'light';
       setData({ ...loaded, profile: { ...loaded.profile, theme: resolvedPref } });
     } catch {
       // Keep current in-memory state if background refresh fails transiently.
@@ -1805,7 +1805,7 @@ export default function App() {
 
   const handleClearAllData = async () => {
     try {
-      const currentTheme = data?.profile.theme || readStoredThemePref() || 'system';
+      const currentTheme = data?.profile.theme || readStoredThemePref() || 'light';
       const empty = await clearAllData();
       const syncedProfile: EligibilityProfile = { ...empty.profile, theme: currentTheme };
       await saveProfile(syncedProfile);
@@ -1821,7 +1821,7 @@ export default function App() {
 
   const handleRestoreSeed = async () => {
     try {
-      const currentTheme = data?.profile.theme || readStoredThemePref() || 'system';
+      const currentTheme = data?.profile.theme || readStoredThemePref() || 'light';
       const seed = await resetToSeedData();
       const syncedProfile: EligibilityProfile = { ...seed.profile, theme: currentTheme };
       await saveProfile(syncedProfile);
