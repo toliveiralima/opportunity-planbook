@@ -480,11 +480,14 @@ test('Manifest & Brand: generates valid pt-BR Web App Manifest with official app
   assert.equal(parsed.lang, 'pt-BR');
   assert.deepEqual(parsed.icons, [
     { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' },
+    { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+    { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
   ]);
 
   const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf-8');
   assert.ok(indexHtml.includes('<link rel="manifest" href="/manifest.webmanifest" />'));
   assert.ok(indexHtml.includes('<link rel="icon" type="image/svg+xml" href="/icon.svg" />'));
+  assert.ok(indexHtml.includes('apple-touch-icon'));
 
   const brandMark = fs.readFileSync(path.resolve(process.cwd(), 'src/components/BrandMark.tsx'), 'utf-8');
   assert.ok(brandMark.includes('data-brand-slot="official"'));
@@ -629,6 +632,8 @@ test('VM Execution (Real dist/sw.js): validates emitted manifest.webmanifest and
   assert.equal(manifest.short_name, 'Planbook');
   assert.deepEqual(manifest.icons, [
     { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' },
+    { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+    { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
   ]);
 
   const distHtml = fs.readFileSync(path.join(distDir, 'index.html'), 'utf-8');

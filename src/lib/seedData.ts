@@ -6,7 +6,7 @@ export const DEFAULT_PROFILE: EligibilityProfile = {
   preferFree: true,
   preferPaid: true,
   weights: { ...DEFAULT_WEIGHTS },
-  theme: 'system',
+  theme: 'light',
 };
 
 /**
