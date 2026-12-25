@@ -1,10 +1,10 @@
 # Opportunity Planbook
 
-Track applications, deadlines and eligibility in a local-first planner. The interface is in Brazilian Portuguese. The repository is public and a software license is pending.
+Track applications, deadlines and eligibility in a local-first planner. The interface is in Brazilian Portuguese. Licensed under [Apache License 2.0](./LICENSE).
 
 Planejador **local-first** em português brasileiro (`pt-BR`) para organizar oportunidades acadêmicas, de carreira e renda e benefícios, com verificação de elegibilidade baseada em evidência, acompanhamento de candidaturas, agenda com exportação `.ics`, matriz de competências e backup JSON versionado no navegador.
 
-> **Aviso de licença:** Nenhuma licença de software foi definida neste repositório. O código já está visível no GitHub. A licença permanece pendente.
+> **Licença:** Distribuído sob a [Apache License 2.0](./LICENSE) (`Copyright 2026 Thiago Oliveira Lima`).
 
 ## Propósito e escopo
 
