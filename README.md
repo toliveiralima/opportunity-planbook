@@ -117,3 +117,9 @@ Mantenha `design/tailwind.config.js` junto dos HTMLs ao visualizar a pasta.
 Para usar um HTML isolado no Stitch ou no AI Studio, execute na raiz com Python 3
 `python scripts/exportar_html.py . ../opportunity-html` e use o arquivo gerado.
 Escolha uma pasta de saída nova a cada exportação.
+
+## Portfólio oficial e estudo de caso
+
+- **Portfólio:** [toliveiralima.dev](https://toliveiralima.pages.dev/)
+- **Estudo de caso (PT-BR):** [Opportunity Planbook — toliveiralima.dev](https://toliveiralima.pages.dev/projects/opportunity-planbook/)
+- **Case study (EN):** [Opportunity Planbook — toliveiralima.dev](https://toliveiralima.pages.dev/en/projects/opportunity-planbook/)
